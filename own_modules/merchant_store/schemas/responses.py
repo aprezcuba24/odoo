@@ -38,6 +38,46 @@ class MerchantsListResponse(BaseModel):
     total: int
 
 
+class MerchantMessagingPriceRow(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+    merchant_id: int
+    amount: float
+    currency: str | None = None
+
+    @field_validator('currency', mode='before')
+    @classmethod
+    def currency_falsy(cls, v: Any) -> str | None:
+        return _odoo_falsy_str(v)
+
+
+class MerchantMessagingPricesResponse(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+    neighborhood_id: int
+    currency: str | None = None
+    items: list[MerchantMessagingPriceRow]
+
+    @field_validator('currency', mode='before')
+    @classmethod
+    def currency_falsy(cls, v: Any) -> str | None:
+        return _odoo_falsy_str(v)
+
+
+class MerchantMessagingPriceResponse(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+    merchant_id: int
+    neighborhood_id: int
+    amount: float
+    currency: str | None = None
+
+    @field_validator('currency', mode='before')
+    @classmethod
+    def currency_falsy(cls, v: Any) -> str | None:
+        return _odoo_falsy_str(v)
+
+
 class MerchantProductListRow(BaseModel):
     model_config = ConfigDict(extra='forbid')
 
@@ -100,6 +140,7 @@ class MerchantOrderSummary(BaseModel):
     store_state: STORE_STATE_VALID
     date_order: str | None = None
     amount_total: float
+    messaging_fee: float = 0.0
     currency: str | None = None
     delivery_address: DeliveryAddressOut | None = None
 

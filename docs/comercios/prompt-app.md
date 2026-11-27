@@ -30,6 +30,15 @@ Separa las líneas del carrito según su origen antes de confirmar:
 
 Si no hay líneas de comerciantes, no llames a `/api/merchant_store/checkouts`.
 
+## Precio de mensajería por barrio
+
+- Antes de confirmar el carrito, consulta el costo de mensajería según el `neighborhood_id` de la dirección del cliente:
+  - Todos los comerciantes activos de la compañía: `GET /api/merchant_store/messaging-prices?neighborhood_id={id}` → `{ neighborhood_id, currency, items: [{ merchant_id, amount, currency }] }`.
+  - Un comerciante concreto: `GET /api/merchant_store/merchants/{merchant_id}/messaging-price?neighborhood_id={id}` → `{ merchant_id, neighborhood_id, amount, currency }`.
+- Si un comerciante no tiene tarifa configurada para ese barrio, `amount` es `0`.
+- El cobro real se congela en el servidor al crear el checkout usando el barrio guardado en la dirección del cliente (el cuerpo de `POST /api/merchant_store/checkouts` no envía el importe).
+- Cada suborden (`MerchantOrderSummary` en checkout, `/orders`, `/orders/{id}` y `/purchases`) incluye `messaging_fee` aparte de `amount_total` (que solo suma los productos). La app muestra `messaging_fee` y suma `amount_total + messaging_fee` para el total a pagar.
+
 ## Historial de órdenes
 
 - **Historial unificado**: `GET /api/merchant_store/purchases` (soporta `limit` y `offset`). Si responde `404` porque Comercios está apagado en esa compañía, usa `GET /api/order_bridge/orders`.

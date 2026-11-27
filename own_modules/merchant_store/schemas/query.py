@@ -79,3 +79,13 @@ class PurchasesListQuery(BaseModel):
     @classmethod
     def from_request_params(cls, params: Any) -> PurchasesListQuery:
         return cls.model_validate(_params_to_dict(params))
+
+
+class MessagingPriceQuery(BaseModel):
+    model_config = ConfigDict(extra='ignore')
+
+    neighborhood_id: int = Field(gt=0)
+
+    @classmethod
+    def from_request_params(cls, params: Any) -> MessagingPriceQuery:
+        return cls.model_validate(_params_to_dict(params))

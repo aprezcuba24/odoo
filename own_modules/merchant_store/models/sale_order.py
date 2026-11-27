@@ -40,6 +40,13 @@ class SaleOrder(models.Model):
         copy=False,
         help='Pedido propio de Tienda Apk creado en el mismo checkout (opcional).',
     )
+    messaging_fee = fields.Monetary(
+        string='Mensajería',
+        default=0.0,
+        currency_field='currency_id',
+        copy=False,
+        help='Importe de mensajería congelado según el barrio de entrega.',
+    )
 
     _merchant_store_checkout_merchant_unique = models.Constraint(
         'unique(company_id, client_checkout_id, merchant_id)',
@@ -202,6 +209,16 @@ class SaleOrder(models.Model):
                 )
             return
         return super()._order_bridge_check_store_state_transition(old_ss, new_ss)
+
+    def _order_bridge_store_customer_snapshot(self):
+        """Freeze address snapshot and, for merchant suborders, the neighborhood messaging fee."""
+        res = super()._order_bridge_store_customer_snapshot()
+        if self.merchant_id:
+            snap = self.order_bridge_snapshot_address_id.sudo() if res else False
+            neighborhood = snap.neighborhood_id if snap else False
+            fee = self.merchant_id.sudo().get_messaging_price(neighborhood) if neighborhood else 0.0
+            self.sudo().write({'messaging_fee': fee})
+        return res
 
     def _order_bridge_schedule_order_created_notification(self):
         """Send Telegram for merchant suborders created via checkout API."""

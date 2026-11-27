@@ -21,6 +21,26 @@ class MerchantStoreMerchant(models.Model):
         index=True,
         default=lambda self: self.env.company,
     )
+    messaging_price_ids = fields.One2many(
+        'merchant_store.messaging_price',
+        'merchant_id',
+        string='Tarifas de mensajería',
+    )
+
+    def get_messaging_price(self, neighborhood):
+        """Return messaging fee for ``neighborhood`` (or 0.0 if not configured)."""
+        self.ensure_one()
+        if not neighborhood:
+            return 0.0
+        neighborhood_id = neighborhood.id if hasattr(neighborhood, 'id') else int(neighborhood)
+        row = self.env['merchant_store.messaging_price'].sudo().search(
+            [
+                ('merchant_id', '=', self.id),
+                ('neighborhood_id', '=', neighborhood_id),
+            ],
+            limit=1,
+        )
+        return float(row.price) if row else 0.0
 
     def _can_return_content(self, field_name=None, access_token=None):
         """Allow public ``/web/image`` for logos of active merchants (same company)."""

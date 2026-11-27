@@ -32,6 +32,18 @@
                             <field name="company_id" groups="base.group_multi_company"/>
                         </group>
                     </group>
+                    <notebook>
+                        <page string="Mensajería" name="messaging_prices">
+                            <field name="messaging_price_ids">
+                                <list editable="bottom">
+                                    <field name="neighborhood_id"/>
+                                    <field name="municipality_id" readonly="1"/>
+                                    <field name="price"/>
+                                    <field name="currency_id" column_invisible="True"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
                 </sheet>
             </form>
         </field>

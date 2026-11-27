@@ -2,6 +2,7 @@
 
 from . import fs_attachment_hook
 from . import merchant
+from . import messaging_price
 from . import product_product
 from . import product_template
 from . import res_company

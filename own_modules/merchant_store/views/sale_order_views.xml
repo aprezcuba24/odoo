@@ -20,6 +20,7 @@
                     decoration-info="order_bridge_store_state == 'ready_for_delivery'"
                     decoration-success="order_bridge_store_state == 'delivered'"
                     decoration-danger="order_bridge_store_state == 'canceled'"/>
+                <field name="messaging_fee" readonly="1" optional="show"/>
                 <field name="amount_total" sum="Total"/>
                 <field name="company_id" groups="base.group_multi_company" optional="show"/>
                 <field name="state" column_invisible="True"/>
@@ -90,6 +91,7 @@
                         <group>
                             <field name="client_checkout_id" readonly="1"/>
                             <field name="order_bridge_order_id" readonly="1"/>
+                            <field name="messaging_fee" readonly="1"/>
                             <field name="company_id" groups="!base.group_multi_company" invisible="1"/>
                             <field name="company_id" groups="base.group_multi_company" readonly="1"/>
                             <field name="currency_id" invisible="1"/>
