@@ -188,6 +188,8 @@ class TestMerchantStoreMessagingFee(HttpCase):
         # amount_total only includes products, not messaging_fee
         self.assertEqual(o1.amount_total, 200.0)
         self.assertEqual(o2.amount_total, 50.0)
+        self.assertEqual(o1.amount_total_with_messaging, 500.0)
+        self.assertEqual(o2.amount_total_with_messaging, 200.0)
 
         # Updating tariff later does not change existing order or idempotent retry
         p1.write({'price': 999.0})

@@ -22,6 +22,7 @@
                     decoration-danger="order_bridge_store_state == 'canceled'"/>
                 <field name="messaging_fee" readonly="1" optional="show"/>
                 <field name="amount_total" sum="Total"/>
+                <field name="amount_total_with_messaging" sum="Total con mensajería" optional="show"/>
                 <field name="company_id" groups="base.group_multi_company" optional="show"/>
                 <field name="state" column_invisible="True"/>
             </list>
@@ -118,6 +119,11 @@
                                     <label for="amount_total"/>
                                 </div>
                                 <field name="amount_total" nolabel="1" class="oe_subtotal_footer_separator"/>
+                                <field name="messaging_fee" readonly="1"/>
+                                <div class="oe_subtotal_footer_separator oe_inline o_td_label">
+                                    <label for="amount_total_with_messaging"/>
+                                </div>
+                                <field name="amount_total_with_messaging" nolabel="1" class="oe_subtotal_footer_separator"/>
                             </group>
                         </page>
                     </notebook>

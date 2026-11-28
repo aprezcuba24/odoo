@@ -47,6 +47,20 @@ class SaleOrder(models.Model):
         copy=False,
         help='Importe de mensajería congelado según el barrio de entrega.',
     )
+    amount_total_with_messaging = fields.Monetary(
+        string='Total con mensajería',
+        compute='_compute_amount_total_with_messaging',
+        store=True,
+        currency_field='currency_id',
+        help='Suma del total de productos y el importe de mensajería.',
+    )
+
+    @api.depends('amount_total', 'messaging_fee')
+    def _compute_amount_total_with_messaging(self):
+        for order in self:
+            order.amount_total_with_messaging = (order.amount_total or 0.0) + (
+                order.messaging_fee or 0.0
+            )
 
     _merchant_store_checkout_merchant_unique = models.Constraint(
         'unique(company_id, client_checkout_id, merchant_id)',
