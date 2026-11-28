@@ -6,7 +6,12 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from odoo.addons.order_bridge.schemas.responses import DeliveryAddressOut, SaleOrderSummary
+from odoo.addons.order_bridge.schemas.responses import (
+    DeliveryAddressOut,
+    ProductAttributeOut,
+    ProductVariantOut,
+    SaleOrderSummary,
+)
 from odoo.addons.order_bridge.utils.constant import DEFAULT_STORE_STATE, STORE_STATE_VALID
 
 
@@ -88,6 +93,9 @@ class MerchantProductListRow(BaseModel):
     uom_name: str | None = None
     image_url: str | None = None
     image_thumbnail_url: str | None = None
+    has_variants: bool = False
+    attributes: list[ProductAttributeOut] = Field(default_factory=list)
+    variants: list[ProductVariantOut] = Field(default_factory=list)
 
     @field_validator('uom_name', mode='before')
     @classmethod

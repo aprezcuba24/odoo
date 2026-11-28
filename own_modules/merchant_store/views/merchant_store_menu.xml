@@ -30,4 +30,12 @@
         action="action_merchant_store_sale_order"
         sequence="30"
         groups="merchant_store.group_merchant_store_user,base.group_system"/>
+
+    <menuitem
+        id="menu_merchant_store_attribute"
+        name="Atributos"
+        parent="menu_merchant_store_root"
+        action="product.attribute_action"
+        sequence="40"
+        groups="merchant_store.group_merchant_store_user,base.group_system"/>
 </odoo>

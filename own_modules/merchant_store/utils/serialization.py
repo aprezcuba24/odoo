@@ -4,6 +4,7 @@ from odoo.addons.order_bridge.utils.serialization import (
     _order_bridge_public_base_url,
     _product_image_urls,
     delivery_address_from_record,
+    product_variant_payload,
     sale_order_to_summary as bridge_sale_order_to_summary,
 )
 
@@ -54,21 +55,27 @@ def merchants_list_response(merchants):
     return MerchantsListResponse(items=rows, total=len(rows))
 
 
-def product_to_list_row(product):
+def product_to_list_row(product, variants=None):
     image_url, thumb_url = _product_image_urls(product)
+    name, has_variants, attributes, variant_rows = product_variant_payload(
+        product, variants=variants,
+    )
     return MerchantProductListRow(
         id=product.id,
-        name=product.display_name,
+        name=name,
         list_price=float(product.lst_price),
         merchant_id=product.product_tmpl_id.merchant_id.id,
         uom_name=product.uom_id.name if product.uom_id else None,
         image_url=image_url,
         image_thumbnail_url=thumb_url,
+        has_variants=has_variants,
+        attributes=attributes,
+        variants=variant_rows,
     )
 
 
-def product_to_detail_response(product):
-    base = product_to_list_row(product).model_dump()
+def product_to_detail_response(product, variants=None):
+    base = product_to_list_row(product, variants=variants).model_dump()
     return MerchantProductDetailResponse.model_validate({
         **base,
         'description_sale': product.description_sale,
@@ -77,7 +84,12 @@ def product_to_detail_response(product):
 
 def products_page_response(products, limit, offset, total):
     return MerchantProductsPageResponse(
-        items=[product_to_list_row(p) for p in products],
+        items=[
+            product_to_list_row(p[0], variants=p[1])
+            if isinstance(p, tuple)
+            else product_to_list_row(p)
+            for p in products
+        ],
         limit=limit,
         offset=offset,
         total=total,

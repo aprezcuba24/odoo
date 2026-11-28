@@ -9,6 +9,7 @@ from odoo.addons.order_bridge.utils.decorators import (
     api_json_response,
     api_validated_query,
 )
+from odoo.addons.order_bridge.utils.serialization import group_products_by_template
 
 from ..schemas import ProductsListQuery
 from ..utils.catalog import merchant_store_product_domain
@@ -33,14 +34,18 @@ class MerchantStoreProductsController(http.Controller):
         if q.merchant_id is not None:
             domain.append(('product_tmpl_id.merchant_id', '=', q.merchant_id))
         if q.search:
-            domain.append(('name', 'ilike', q.search))
+            domain.extend([
+                '|',
+                ('name', 'ilike', q.search),
+                ('product_tmpl_id.attribute_line_ids.value_ids.name', 'ilike', q.search),
+            ])
         Product = request.env['product.product'].sudo().with_company(company)
-        total = Product.search_count(domain)
-        products = Product.search(
-            domain, limit=q.limit, offset=q.offset, order='name, id',
-        )
+        all_products = Product.search(domain, order='name, id')
+        groups = group_products_by_template(all_products)
+        total = len(groups)
+        page = groups[q.offset : q.offset + q.limit]
         return api_json_response(
-            products_page_response(products, q.limit, q.offset, total),
+            products_page_response(page, q.limit, q.offset, total),
         )
 
     @http.route(
@@ -55,7 +60,12 @@ class MerchantStoreProductsController(http.Controller):
     def product_detail(self, product_id, api_device=None, **kwargs):
         company = api_device.sudo().company_id
         domain = merchant_store_product_domain(company)
-        product = request.env['product.product'].sudo().browse(product_id).exists()
+        Product = request.env['product.product'].sudo().with_company(company)
+        product = Product.browse(product_id).exists()
         if not product or not product.filtered_domain(domain):
             return api_json_response(SimpleErrorResponse(error='not_found'), 404)
-        return api_json_response(product_to_detail_response(product))
+        siblings = Product.search(
+            list(domain) + [('product_tmpl_id', '=', product.product_tmpl_id.id)],
+            order='id',
+        )
+        return api_json_response(product_to_detail_response(product, variants=siblings))

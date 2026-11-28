@@ -9,6 +9,7 @@ from ..utils.decorators import api_access, api_json_response, api_validated_quer
 from ..utils.order_stock import filter_available_products, get_catalog_warehouse
 from ..utils.serialization import (
     categories_list_response,
+    group_products_by_template,
     product_to_detail_response,
     products_page_response,
 )
@@ -35,7 +36,11 @@ class CatalogController(http.Controller):
         if q.category_id is not None:
             domain.append(('product_tmpl_id.categ_id', 'child_of', q.category_id))
         if q.search:
-            domain.append(('name', 'ilike', q.search))
+            domain.extend([
+                '|',
+                ('name', 'ilike', q.search),
+                ('product_tmpl_id.attribute_line_ids.value_ids.name', 'ilike', q.search),
+            ])
         Product = request.env['product.product'].sudo().with_company(catalog_company)
         all_products = Product.search(domain, order='name, id')
         stock_installed, warehouse, precision = get_catalog_warehouse(
@@ -44,18 +49,30 @@ class CatalogController(http.Controller):
         available = filter_available_products(
             all_products, stock_installed, warehouse, precision
         )
-        total = len(available)
-        page = available[q.offset : q.offset + q.limit]
+        groups = group_products_by_template(available)
+        total = len(groups)
+        page = groups[q.offset : q.offset + q.limit]
         return api_json_response(
             products_page_response(page, q.limit, q.offset, total),
         )
 
     @http.route('/api/order_bridge/products/<int:product_id>', type='http', auth='public', methods=['GET', 'OPTIONS'], csrf=False)
     @api_access
-    def product_detail(self, product_id, product_domain=None, **kwargs):
-        prod = request.env['product.product'].sudo().browse(product_id).exists()
-        if not prod:
+    def product_detail(self, product_id, product_domain=None, catalog_company=None, **kwargs):
+        Product = request.env['product.product'].sudo().with_company(catalog_company)
+        prod = Product.browse(product_id).exists()
+        if not prod or not prod.filtered_domain(product_domain):
             return api_json_response(SimpleErrorResponse(error='not_found'), 404)
-        if not prod.filtered_domain(product_domain):
+        stock_installed, warehouse, precision = get_catalog_warehouse(
+            request.env, catalog_company
+        )
+        siblings = Product.search(
+            list(product_domain) + [('product_tmpl_id', '=', prod.product_tmpl_id.id)],
+            order='id',
+        )
+        available = filter_available_products(
+            siblings, stock_installed, warehouse, precision
+        )
+        if prod not in available:
             return api_json_response(SimpleErrorResponse(error='not_found'), 404)
-        return api_json_response(product_to_detail_response(prod))
+        return api_json_response(product_to_detail_response(prod, variants=available))

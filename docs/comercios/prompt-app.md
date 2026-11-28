@@ -18,6 +18,16 @@ Contrato OpenAPI 3.1 de la API nueva:
 - Productos de comerciantes: `GET /api/merchant_store/products` (soporta `limit`, `offset`, `merchant_id`, `search`) y `GET /api/merchant_store/products/{product_id}`.
 - Cada producto trae `merchant_id`. Los `product_id` de Comercios y los de Tienda Apk (`GET /api/order_bridge/products`) pertenecen a catálogos distintos y no se pueden mezclar en el mismo endpoint.
 
+## Variantes de producto (propios y comercios)
+
+Tanto `GET /api/order_bridge/products` como `GET /api/merchant_store/products` (y sus respectivos detalles `.../products/{id}`) devuelven **una fila por producto (plantilla)** con:
+
+- `has_variants`: `true` cuando hay 2 o más variantes vendibles (en productos propios solo cuentan las variantes con stock disponible).
+- `attributes`: `[{ id, name, values: [{ id, name }] }]` con las opciones seleccionables (p. ej. Color, Talla).
+- `variants`: `[{ id, list_price, attribute_value_ids, image_url, image_thumbnail_url }]`.
+- Cuando `has_variants` es `true`, la app muestra el selector de atributos, busca en `variants` la combinación cuyos `attribute_value_ids` coinciden con los valores elegidos (actualizando precio e imagen) y envía ese `variant.id` como `product_id` en `POST /api/order_bridge/orders` o `POST /api/merchant_store/checkouts`.
+- Cuando `has_variants` es `false`, `attributes` y `variants` vienen vacíos y se usa directamente el `id` del producto.
+
 ## Carrito mixto (dos llamadas)
 
 Separa las líneas del carrito según su origen antes de confirmar:

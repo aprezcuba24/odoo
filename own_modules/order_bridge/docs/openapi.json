@@ -746,6 +746,51 @@
         "title": "PaginationMeta",
         "type": "object"
       },
+      "ProductAttributeOut": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/ProductAttributeValueOut"
+            },
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "ProductAttributeOut",
+        "type": "object"
+      },
+      "ProductAttributeValueOut": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "ProductAttributeValueOut",
+        "type": "object"
+      },
       "ProductCategoryRow": {
         "additionalProperties": false,
         "description": "`product.category` row in `GET /categories` or embedded on a product (`category`).",
@@ -787,6 +832,13 @@
         "additionalProperties": false,
         "description": "Single product with long description.",
         "properties": {
+          "attributes": {
+            "items": {
+              "$ref": "#/components/schemas/ProductAttributeOut"
+            },
+            "title": "Attributes",
+            "type": "array"
+          },
           "barcode": {
             "anyOf": [
               {
@@ -834,6 +886,11 @@
             "default": null,
             "title": "Description Sale"
           },
+          "has_variants": {
+            "default": false,
+            "title": "Has Variants",
+            "type": "boolean"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -881,6 +938,13 @@
             ],
             "default": null,
             "title": "Uom Name"
+          },
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/ProductVariantOut"
+            },
+            "title": "Variants",
+            "type": "array"
           }
         },
         "required": [
@@ -894,6 +958,13 @@
       "ProductListRow": {
         "additionalProperties": false,
         "properties": {
+          "attributes": {
+            "items": {
+              "$ref": "#/components/schemas/ProductAttributeOut"
+            },
+            "title": "Attributes",
+            "type": "array"
+          },
           "barcode": {
             "anyOf": [
               {
@@ -929,6 +1000,11 @@
             "default": null,
             "title": "Default Code"
           },
+          "has_variants": {
+            "default": false,
+            "title": "Has Variants",
+            "type": "boolean"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -976,6 +1052,13 @@
             ],
             "default": null,
             "title": "Uom Name"
+          },
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/ProductVariantOut"
+            },
+            "title": "Variants",
+            "type": "array"
           }
         },
         "required": [
@@ -984,6 +1067,56 @@
           "list_price"
         ],
         "title": "ProductListRow",
+        "type": "object"
+      },
+      "ProductVariantOut": {
+        "additionalProperties": false,
+        "properties": {
+          "attribute_value_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Attribute Value Ids",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "image_thumbnail_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Image Thumbnail Url"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Image Url"
+          },
+          "list_price": {
+            "title": "List Price",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "list_price"
+        ],
+        "title": "ProductVariantOut",
         "type": "object"
       },
       "ProductsPageResponse": {
