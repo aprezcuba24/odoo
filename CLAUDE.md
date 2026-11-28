@@ -102,3 +102,8 @@ The custom handler in `gunicorn_gevent_handler.py` exists specifically to solve 
 - **Health checks**: The Dockerfile includes a healthcheck on `/web/health`. Railway uses this during deploys when configured.
 - **Logs**: All logs go to stdout/stderr and appear in the Railway dashboard. No file-based logging in production.
 - **Multi-company** (separate Railway project): one PostgreSQL DB, many `res.company`; self-service via `company_onboarding`; API uses `company_slug` / `X-Company-Slug`. See `docs/RAILWAY_MULTI_COMPANY_CHECKLIST.md`. Do not enable on single-tenant production.
+- **Images in S3 (`fs_attachment`)**: All user-facing images (products, variants, logos, banners, profiles, and any new model with media) **must be stored in S3** via `fs.storage` (`s3_order_bridge_banners`, managed by `own_modules/order_bridge/hooks.py`). When adding or modifying image fields:
+  1. Use `fields.Image` (with `attachment=True`, the default) or `fields.Binary(attachment=True)` with a media-like name (`image`, `logo`, `avatar`, `icon`, `banner`, `photo`, `picture`, `cover`, `favicon`). Never store images inline (`attachment=False`).
+  2. Verify the field is discovered by `order_bridge.hooks._discover_image_attachment_field_xmlids(env)` so `provision_media_fs_storage(env)` routes it to S3.
+  3. If the model belongs to `merchant_store` or another module with its own S3 prefix, update `own_modules/merchant_store/models/fs_attachment_hook.py` (`_merchant_fs_subdir`).
+  4. Run `./own_modules/scripts/run_tests.sh order_bridge merchant_store --tags '/order_bridge:TestOrderBridgeS3Hooks,/merchant_store:TestMerchantStore'` and add a test for new image fields or paths.
