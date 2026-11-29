@@ -16,10 +16,13 @@ from ..schemas.responses import (
     OrderCancelResponse,
     OrderCreatedResponse,
     OrdersPageResponse,
+    ProductAttributeOut,
+    ProductAttributeValueOut,
     ProductCategoryRow,
     ProductDetailResponse,
     ProductListRow,
     ProductsPageResponse,
+    ProductVariantOut,
     ProfileAddressOut,
     ProfileResponse,
     SaleOrderDetailResponse,
@@ -169,11 +172,92 @@ def municipalities_list_response(municipalities):
     return MunicipalitiesListResponse(items=items, total=len(items))
 
 
-def product_to_list_row(product):
+def group_products_by_template(products):
+    """Group sellable ``product.product`` records by ``product_tmpl_id``.
+
+    Preserves the first-seen template order and sorts variants within each
+    template by ``id`` ascending so the representative variant is the lowest id.
+    Returns a list of ``(representative_variant, variants_list)`` tuples.
+    """
+    grouped = {}
+    order = []
+    for product in products:
+        tmpl_id = product.product_tmpl_id.id
+        if tmpl_id not in grouped:
+            grouped[tmpl_id] = []
+            order.append(tmpl_id)
+        grouped[tmpl_id].append(product)
+    result = []
+    for tmpl_id in order:
+        variants = sorted(grouped[tmpl_id], key=lambda p: p.id)
+        result.append((variants[0], variants))
+    return result
+
+
+def product_variant_payload(product, variants=None):
+    """Build ``(name, has_variants, attributes, variants_out)`` for a product.
+
+    Only instant-variant attributes (``create_variant == 'always'``) are exposed.
+    """
+    variant_list = sorted(list(variants) if variants is not None else [product], key=lambda p: p.id)
+    if len(variant_list) < 2:
+        return product.display_name, False, [], []
+
+    ptavs_by_line = {}
+    for variant in variant_list:
+        for ptav in variant.product_template_attribute_value_ids:
+            if ptav.attribute_id.create_variant != 'always':
+                continue
+            line = ptav.attribute_line_id
+            ptavs_by_line.setdefault(line, set()).add(ptav)
+
+    ordered_lines = sorted(ptavs_by_line.keys(), key=lambda l: (l.sequence, l.id))
+    attributes = []
+    for line in ordered_lines:
+        ordered_ptavs = sorted(
+            ptavs_by_line[line],
+            key=lambda pv: (pv.product_attribute_value_id.sequence, pv.id),
+        )
+        attributes.append(
+            ProductAttributeOut(
+                id=line.attribute_id.id,
+                name=line.attribute_id.name,
+                values=[
+                    ProductAttributeValueOut(id=pv.id, name=pv.name)
+                    for pv in ordered_ptavs
+                ],
+            ),
+        )
+
+    variant_rows = []
+    for variant in variant_list:
+        v_img, v_thumb = _product_image_urls(variant)
+        v_ptav_ids = [
+            ptav.id
+            for ptav in variant.product_template_attribute_value_ids
+            if ptav.attribute_id.create_variant == 'always'
+        ]
+        variant_rows.append(
+            ProductVariantOut(
+                id=variant.id,
+                list_price=float(variant.lst_price),
+                attribute_value_ids=v_ptav_ids,
+                image_url=v_img,
+                image_thumbnail_url=v_thumb,
+            ),
+        )
+
+    return product.product_tmpl_id.name, True, attributes, variant_rows
+
+
+def product_to_list_row(product, variants=None):
     image_url, thumb_url = _product_image_urls(product)
+    name, has_variants, attributes, variant_rows = product_variant_payload(
+        product, variants=variants,
+    )
     return ProductListRow(
         id=product.id,
-        name=product.display_name,
+        name=name,
         default_code=product.default_code,
         list_price=float(product.lst_price),
         uom_name=product.uom_id.name if product.uom_id else None,
@@ -181,11 +265,14 @@ def product_to_list_row(product):
         category=_category_from_template(product.product_tmpl_id),
         image_url=image_url,
         image_thumbnail_url=thumb_url,
+        has_variants=has_variants,
+        attributes=attributes,
+        variants=variant_rows,
     )
 
 
-def product_to_detail_response(product):
-    base = product_to_list_row(product).model_dump()
+def product_to_detail_response(product, variants=None):
+    base = product_to_list_row(product, variants=variants).model_dump()
     return ProductDetailResponse.model_validate({
         **base,
         'description_sale': product.description_sale,
@@ -193,7 +280,12 @@ def product_to_detail_response(product):
 
 
 def products_page_response(products, limit, offset, total):
-    items = [product_to_list_row(p) for p in products]
+    items = [
+        product_to_list_row(p[0], variants=p[1])
+        if isinstance(p, tuple)
+        else product_to_list_row(p)
+        for p in products
+    ]
     return ProductsPageResponse(
         items=items,
         limit=limit,

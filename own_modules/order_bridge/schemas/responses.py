@@ -101,6 +101,31 @@ class CategoriesListResponse(BaseModel):
     total: int
 
 
+class ProductAttributeValueOut(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+    id: int
+    name: str
+
+
+class ProductAttributeOut(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+    id: int
+    name: str
+    values: list[ProductAttributeValueOut] = Field(default_factory=list)
+
+
+class ProductVariantOut(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+    id: int
+    list_price: float
+    attribute_value_ids: list[int] = Field(default_factory=list)
+    image_url: str | None = None
+    image_thumbnail_url: str | None = None
+
+
 class ProductListRow(BaseModel):
     model_config = ConfigDict(extra='forbid')
 
@@ -113,6 +138,9 @@ class ProductListRow(BaseModel):
     category: ProductCategoryRow | None = None
     image_url: str | None = None
     image_thumbnail_url: str | None = None
+    has_variants: bool = False
+    attributes: list[ProductAttributeOut] = Field(default_factory=list)
+    variants: list[ProductVariantOut] = Field(default_factory=list)
 
     @field_validator('default_code', 'uom_name', 'barcode', mode='before')
     @classmethod

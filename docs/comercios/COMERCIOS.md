@@ -61,7 +61,7 @@ flowchart LR
 
 ## Fuera de estas fases
 
-Confirmar la suborden, stock, costo, facturas, comisión, liquidación al comerciante, cobro Stripe de las subórdenes, mensajería, mensajero, push y portal del comerciante. Esas piezas salen del `sale.order` y del `product.template` cuando se abran; no se modelan ahora. El cobro online del pedido propio sigue en `payment_gateway` como hoy.
+Confirmar la suborden, stock, costo, facturas, comisión, liquidación al comerciante, cobro Stripe de las subórdenes, cobro de mensajería en pedidos de Tienda Apk, mensajero, push y portal del comerciante. Esas piezas salen del `sale.order` y del `product.template` cuando se abran; no se modelan ahora. El cobro online del pedido propio sigue en `payment_gateway` como hoy.
 
 ## Checklist
 
@@ -75,6 +75,7 @@ Confirmar la suborden, stock, costo, facturas, comisión, liquidación al comerc
 - [x] **7. Contrato para la app.** `openapi.json` generado como [`own_modules/order_bridge/scripts/export_openapi.py`](../../own_modules/order_bridge/scripts/export_openapi.py), más un prompt corto en esta carpeta para adaptar el cliente: carrito partido en dos llamadas, ids de producto distintos, estados de las subórdenes aparte del pedido propio. Plan: [`07-contrato-app.md`](07-contrato-app.md).
 - [x] **8. Listado único de compras del cliente.** `GET /api/merchant_store/purchases` que devuelve cada pedido de Tienda Apk (`source: "store"`) y cada orden de comercio (`source: "merchant"`) como filas independientes con `merchant_name` y `delivery_address`. Plan: [`08-listado-cliente.md`](08-listado-cliente.md).
 - [ ] **9. Prueba manual.** Compra con líneas propias y de dos comerciantes: el pedido propio sigue en Tienda Apk con su estado; cada comerciante tiene su suborden y su flujo; un informe de `bi_analytics` no incluye esas líneas ni esos productos. En multi-tenant, un dispositivo de otra compañía no ve esos comerciantes ni puede comprarlos. Plan individual al abrir: `09-prueba-manual.md`.
+- [x] **10. Mensajería por barrio en comercios.** Tarifa por comerciante y barrio (`merchant_store.messaging_price`), `messaging_fee` congelado en la suborden (0 si falta tarifa, sin alterar `amount_total`), endpoints de consulta por barrio y OpenAPI. Plan: [`10-mensajeria.md`](10-mensajeria.md).
 
 ## Siguiente paso
 

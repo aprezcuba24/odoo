@@ -6,7 +6,12 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from odoo.addons.order_bridge.schemas.responses import DeliveryAddressOut, SaleOrderSummary
+from odoo.addons.order_bridge.schemas.responses import (
+    DeliveryAddressOut,
+    ProductAttributeOut,
+    ProductVariantOut,
+    SaleOrderSummary,
+)
 from odoo.addons.order_bridge.utils.constant import DEFAULT_STORE_STATE, STORE_STATE_VALID
 
 
@@ -38,6 +43,46 @@ class MerchantsListResponse(BaseModel):
     total: int
 
 
+class MerchantMessagingPriceRow(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+    merchant_id: int
+    amount: float
+    currency: str | None = None
+
+    @field_validator('currency', mode='before')
+    @classmethod
+    def currency_falsy(cls, v: Any) -> str | None:
+        return _odoo_falsy_str(v)
+
+
+class MerchantMessagingPricesResponse(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+    neighborhood_id: int
+    currency: str | None = None
+    items: list[MerchantMessagingPriceRow]
+
+    @field_validator('currency', mode='before')
+    @classmethod
+    def currency_falsy(cls, v: Any) -> str | None:
+        return _odoo_falsy_str(v)
+
+
+class MerchantMessagingPriceResponse(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+    merchant_id: int
+    neighborhood_id: int
+    amount: float
+    currency: str | None = None
+
+    @field_validator('currency', mode='before')
+    @classmethod
+    def currency_falsy(cls, v: Any) -> str | None:
+        return _odoo_falsy_str(v)
+
+
 class MerchantProductListRow(BaseModel):
     model_config = ConfigDict(extra='forbid')
 
@@ -48,6 +93,9 @@ class MerchantProductListRow(BaseModel):
     uom_name: str | None = None
     image_url: str | None = None
     image_thumbnail_url: str | None = None
+    has_variants: bool = False
+    attributes: list[ProductAttributeOut] = Field(default_factory=list)
+    variants: list[ProductVariantOut] = Field(default_factory=list)
 
     @field_validator('uom_name', mode='before')
     @classmethod
@@ -100,6 +148,7 @@ class MerchantOrderSummary(BaseModel):
     store_state: STORE_STATE_VALID
     date_order: str | None = None
     amount_total: float
+    messaging_fee: float = 0.0
     currency: str | None = None
     delivery_address: DeliveryAddressOut | None = None
 

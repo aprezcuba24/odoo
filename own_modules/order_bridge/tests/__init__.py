@@ -23,6 +23,7 @@ from . import test_order_bridge_store_state_push_listener
 from . import test_partner_map_point
 from . import test_phone_match
 from . import test_pos_stock
+from . import test_product_variants
 from . import test_res_partner_order_bridge_orders
 from . import test_s3_hooks
 from . import test_telegram_order_notification

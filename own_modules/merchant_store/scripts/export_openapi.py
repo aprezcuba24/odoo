@@ -174,6 +174,54 @@ def build_spec(pkg_name: str) -> dict[str, Any]:
                 },
             },
         },
+        '/api/merchant_store/messaging-prices': {
+            'get': {
+                'summary': 'Consultar precio de mensajería por barrio para todos los comerciantes activos',
+                'operationId': 'merchant_store_messaging_prices_list',
+                'security': [{'deviceBearer': []}],
+                'parameters': [
+                    {
+                        'name': 'neighborhood_id',
+                        'in': 'query',
+                        'required': True,
+                        'schema': {'type': 'integer', 'exclusiveMinimum': 0},
+                    },
+                ],
+                'responses': {
+                    '200': _ok('MerchantMessagingPricesResponse'),
+                    **val_400_query,
+                    **unauthorized,
+                    **not_found,
+                },
+            },
+        },
+        '/api/merchant_store/merchants/{merchant_id}/messaging-price': {
+            'get': {
+                'summary': 'Consultar precio de mensajería de un comerciante para un barrio',
+                'operationId': 'merchant_store_merchant_messaging_price',
+                'security': [{'deviceBearer': []}],
+                'parameters': [
+                    {
+                        'name': 'merchant_id',
+                        'in': 'path',
+                        'required': True,
+                        'schema': {'type': 'integer'},
+                    },
+                    {
+                        'name': 'neighborhood_id',
+                        'in': 'query',
+                        'required': True,
+                        'schema': {'type': 'integer', 'exclusiveMinimum': 0},
+                    },
+                ],
+                'responses': {
+                    '200': _ok('MerchantMessagingPriceResponse'),
+                    **val_400_query,
+                    **unauthorized,
+                    **not_found,
+                },
+            },
+        },
         '/api/merchant_store/products': {
             'get': {
                 'summary': 'Listado de productos de comerciantes (paginado)',

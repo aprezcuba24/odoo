@@ -31,6 +31,8 @@ def format_merchant_order_created_message(order) -> str:
 
     products_block = '\n'.join(product_lines) if product_lines else escape_markdown('-')
     total = format_money(order, order.amount_total)
+    messaging_fee = format_money(order, order.messaging_fee)
+    grand_total = format_money(order, order.amount_total_with_messaging)
 
     linked_line = ''
     if order.order_bridge_order_id:
@@ -50,5 +52,7 @@ def format_merchant_order_created_message(order) -> str:
         '*Productos de este comercio*\n'
         f'{products_block}\n'
         '\n'
-        f'*Total de este comercio:* {total}'
+        f'*Total de este comercio:* {total}\n'
+        f'*Envío:* {messaging_fee}\n'
+        f'*Monto total:* {grand_total}'
     )

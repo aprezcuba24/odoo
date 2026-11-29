@@ -149,6 +149,107 @@
         "title": "DeliveryAddressOut",
         "type": "object"
       },
+      "MerchantMessagingPriceResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "number"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Currency"
+          },
+          "merchant_id": {
+            "title": "Merchant Id",
+            "type": "integer"
+          },
+          "neighborhood_id": {
+            "title": "Neighborhood Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "merchant_id",
+          "neighborhood_id",
+          "amount"
+        ],
+        "title": "MerchantMessagingPriceResponse",
+        "type": "object"
+      },
+      "MerchantMessagingPriceRow": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "number"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Currency"
+          },
+          "merchant_id": {
+            "title": "Merchant Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "merchant_id",
+          "amount"
+        ],
+        "title": "MerchantMessagingPriceRow",
+        "type": "object"
+      },
+      "MerchantMessagingPricesResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Currency"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MerchantMessagingPriceRow"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "neighborhood_id": {
+            "title": "Neighborhood Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "neighborhood_id",
+          "items"
+        ],
+        "title": "MerchantMessagingPricesResponse",
+        "type": "object"
+      },
       "MerchantOrderDetailResponse": {
         "additionalProperties": false,
         "properties": {
@@ -221,6 +322,11 @@
           "merchant_name": {
             "title": "Merchant Name",
             "type": "string"
+          },
+          "messaging_fee": {
+            "default": 0.0,
+            "title": "Messaging Fee",
+            "type": "number"
           },
           "name": {
             "title": "Name",
@@ -391,6 +497,11 @@
             "title": "Merchant Name",
             "type": "string"
           },
+          "messaging_fee": {
+            "default": 0.0,
+            "title": "Messaging Fee",
+            "type": "number"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -470,6 +581,13 @@
       "MerchantProductDetailResponse": {
         "additionalProperties": false,
         "properties": {
+          "attributes": {
+            "items": {
+              "$ref": "#/components/schemas/ProductAttributeOut"
+            },
+            "title": "Attributes",
+            "type": "array"
+          },
           "description_sale": {
             "anyOf": [
               {
@@ -481,6 +599,11 @@
             ],
             "default": null,
             "title": "Description Sale"
+          },
+          "has_variants": {
+            "default": false,
+            "title": "Has Variants",
+            "type": "boolean"
           },
           "id": {
             "title": "Id",
@@ -533,6 +656,13 @@
             ],
             "default": null,
             "title": "Uom Name"
+          },
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/ProductVariantOut"
+            },
+            "title": "Variants",
+            "type": "array"
           }
         },
         "required": [
@@ -547,6 +677,18 @@
       "MerchantProductListRow": {
         "additionalProperties": false,
         "properties": {
+          "attributes": {
+            "items": {
+              "$ref": "#/components/schemas/ProductAttributeOut"
+            },
+            "title": "Attributes",
+            "type": "array"
+          },
+          "has_variants": {
+            "default": false,
+            "title": "Has Variants",
+            "type": "boolean"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -598,6 +740,13 @@
             ],
             "default": null,
             "title": "Uom Name"
+          },
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/ProductVariantOut"
+            },
+            "title": "Variants",
+            "type": "array"
           }
         },
         "required": [
@@ -800,6 +949,101 @@
           "message"
         ],
         "title": "MessageErrorResponse",
+        "type": "object"
+      },
+      "ProductAttributeOut": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/ProductAttributeValueOut"
+            },
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "ProductAttributeOut",
+        "type": "object"
+      },
+      "ProductAttributeValueOut": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "ProductAttributeValueOut",
+        "type": "object"
+      },
+      "ProductVariantOut": {
+        "additionalProperties": false,
+        "properties": {
+          "attribute_value_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Attribute Value Ids",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "image_thumbnail_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Image Thumbnail Url"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Image Url"
+          },
+          "list_price": {
+            "title": "List Price",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "list_price"
+        ],
+        "title": "ProductVariantOut",
         "type": "object"
       },
       "SaleOrderSummary": {
@@ -1264,6 +1508,142 @@
           }
         ],
         "summary": "Detalle de un comerciante activo"
+      }
+    },
+    "/api/merchant_store/merchants/{merchant_id}/messaging-price": {
+      "get": {
+        "operationId": "merchant_store_merchant_messaging_price",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "merchant_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "neighborhood_id",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantMessagingPriceResponse"
+                }
+              }
+            },
+            "description": "Respuesta correcta"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Par\u00e1metros de consulta no v\u00e1lidos"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorResponse"
+                }
+              }
+            },
+            "description": "Clave de dispositivo no v\u00e1lida o ausente"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso no encontrado o app Comercios desactivada para la compa\u00f1\u00eda"
+          }
+        },
+        "security": [
+          {
+            "deviceBearer": []
+          }
+        ],
+        "summary": "Consultar precio de mensajer\u00eda de un comerciante para un barrio"
+      }
+    },
+    "/api/merchant_store/messaging-prices": {
+      "get": {
+        "operationId": "merchant_store_messaging_prices_list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "neighborhood_id",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantMessagingPricesResponse"
+                }
+              }
+            },
+            "description": "Respuesta correcta"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Par\u00e1metros de consulta no v\u00e1lidos"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorResponse"
+                }
+              }
+            },
+            "description": "Clave de dispositivo no v\u00e1lida o ausente"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso no encontrado o app Comercios desactivada para la compa\u00f1\u00eda"
+          }
+        },
+        "security": [
+          {
+            "deviceBearer": []
+          }
+        ],
+        "summary": "Consultar precio de mensajer\u00eda por barrio para todos los comerciantes activos"
       }
     },
     "/api/merchant_store/orders": {

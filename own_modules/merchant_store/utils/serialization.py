@@ -4,11 +4,15 @@ from odoo.addons.order_bridge.utils.serialization import (
     _order_bridge_public_base_url,
     _product_image_urls,
     delivery_address_from_record,
+    product_variant_payload,
     sale_order_to_summary as bridge_sale_order_to_summary,
 )
 
 from ..schemas.responses import (
     CheckoutCreatedResponse,
+    MerchantMessagingPriceResponse,
+    MerchantMessagingPriceRow,
+    MerchantMessagingPricesResponse,
     MerchantOrderDetailResponse,
     MerchantOrderLineOut,
     MerchantOrdersPageResponse,
@@ -51,21 +55,27 @@ def merchants_list_response(merchants):
     return MerchantsListResponse(items=rows, total=len(rows))
 
 
-def product_to_list_row(product):
+def product_to_list_row(product, variants=None):
     image_url, thumb_url = _product_image_urls(product)
+    name, has_variants, attributes, variant_rows = product_variant_payload(
+        product, variants=variants,
+    )
     return MerchantProductListRow(
         id=product.id,
-        name=product.display_name,
+        name=name,
         list_price=float(product.lst_price),
         merchant_id=product.product_tmpl_id.merchant_id.id,
         uom_name=product.uom_id.name if product.uom_id else None,
         image_url=image_url,
         image_thumbnail_url=thumb_url,
+        has_variants=has_variants,
+        attributes=attributes,
+        variants=variant_rows,
     )
 
 
-def product_to_detail_response(product):
-    base = product_to_list_row(product).model_dump()
+def product_to_detail_response(product, variants=None):
+    base = product_to_list_row(product, variants=variants).model_dump()
     return MerchantProductDetailResponse.model_validate({
         **base,
         'description_sale': product.description_sale,
@@ -74,7 +84,12 @@ def product_to_detail_response(product):
 
 def products_page_response(products, limit, offset, total):
     return MerchantProductsPageResponse(
-        items=[product_to_list_row(p) for p in products],
+        items=[
+            product_to_list_row(p[0], variants=p[1])
+            if isinstance(p, tuple)
+            else product_to_list_row(p)
+            for p in products
+        ],
         limit=limit,
         offset=offset,
         total=total,
@@ -108,8 +123,35 @@ def sale_order_to_summary(order):
         store_state=order.order_bridge_store_state or 'reviewing',
         date_order=order.date_order.isoformat() if order.date_order else None,
         amount_total=float(order.amount_total),
+        messaging_fee=float(order.messaging_fee or 0.0),
         currency=order.currency_id.name if order.currency_id else None,
         delivery_address=delivery_address_from_record(order.order_bridge_snapshot_address_id),
+    )
+
+
+def messaging_price_response(merchant, neighborhood, amount):
+    currency = merchant.company_id.currency_id.name if merchant.company_id.currency_id else None
+    return MerchantMessagingPriceResponse(
+        merchant_id=merchant.id,
+        neighborhood_id=neighborhood.id,
+        amount=float(amount),
+        currency=currency,
+    )
+
+
+def messaging_prices_list_response(merchants, neighborhood, prices_by_merchant_id, currency):
+    rows = [
+        MerchantMessagingPriceRow(
+            merchant_id=m.id,
+            amount=float(prices_by_merchant_id.get(m.id, 0.0)),
+            currency=currency,
+        )
+        for m in merchants
+    ]
+    return MerchantMessagingPricesResponse(
+        neighborhood_id=neighborhood.id,
+        currency=currency,
+        items=rows,
     )
 
 

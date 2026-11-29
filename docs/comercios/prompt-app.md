@@ -18,6 +18,16 @@ Contrato OpenAPI 3.1 de la API nueva:
 - Productos de comerciantes: `GET /api/merchant_store/products` (soporta `limit`, `offset`, `merchant_id`, `search`) y `GET /api/merchant_store/products/{product_id}`.
 - Cada producto trae `merchant_id`. Los `product_id` de Comercios y los de Tienda Apk (`GET /api/order_bridge/products`) pertenecen a catálogos distintos y no se pueden mezclar en el mismo endpoint.
 
+## Variantes de producto (propios y comercios)
+
+Tanto `GET /api/order_bridge/products` como `GET /api/merchant_store/products` (y sus respectivos detalles `.../products/{id}`) devuelven **una fila por producto (plantilla)** con:
+
+- `has_variants`: `true` cuando hay 2 o más variantes vendibles (en productos propios solo cuentan las variantes con stock disponible).
+- `attributes`: `[{ id, name, values: [{ id, name }] }]` con las opciones seleccionables (p. ej. Color, Talla).
+- `variants`: `[{ id, list_price, attribute_value_ids, image_url, image_thumbnail_url }]`.
+- Cuando `has_variants` es `true`, la app muestra el selector de atributos, busca en `variants` la combinación cuyos `attribute_value_ids` coinciden con los valores elegidos (actualizando precio e imagen) y envía ese `variant.id` como `product_id` en `POST /api/order_bridge/orders` o `POST /api/merchant_store/checkouts`.
+- Cuando `has_variants` es `false`, `attributes` y `variants` vienen vacíos y se usa directamente el `id` del producto.
+
 ## Carrito mixto (dos llamadas)
 
 Separa las líneas del carrito según su origen antes de confirmar:
@@ -29,6 +39,15 @@ Separa las líneas del carrito según su origen antes de confirmar:
    - `order_bridge_order_id` (opcional): si se creó el pedido propio en el paso 1, pasa aquí su `id`. Si solo hay productos de comerciantes, omítelo o manda `null`.
 
 Si no hay líneas de comerciantes, no llames a `/api/merchant_store/checkouts`.
+
+## Precio de mensajería por barrio
+
+- Antes de confirmar el carrito, consulta el costo de mensajería según el `neighborhood_id` de la dirección del cliente:
+  - Todos los comerciantes activos de la compañía: `GET /api/merchant_store/messaging-prices?neighborhood_id={id}` → `{ neighborhood_id, currency, items: [{ merchant_id, amount, currency }] }`.
+  - Un comerciante concreto: `GET /api/merchant_store/merchants/{merchant_id}/messaging-price?neighborhood_id={id}` → `{ merchant_id, neighborhood_id, amount, currency }`.
+- Si un comerciante no tiene tarifa configurada para ese barrio, `amount` es `0`.
+- El cobro real se congela en el servidor al crear el checkout usando el barrio guardado en la dirección del cliente (el cuerpo de `POST /api/merchant_store/checkouts` no envía el importe).
+- Cada suborden (`MerchantOrderSummary` en checkout, `/orders`, `/orders/{id}` y `/purchases`) incluye `messaging_fee` aparte de `amount_total` (que solo suma los productos). La app muestra `messaging_fee` y suma `amount_total + messaging_fee` para el total a pagar.
 
 ## Historial de órdenes
 

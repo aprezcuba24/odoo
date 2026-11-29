@@ -101,6 +101,33 @@ class TestMerchantStoreTelegramNotification(TransactionCase):
         self.assertIn('*Productos de este comercio*', text)
         self.assertIn('Pan artesanal', text)
         self.assertIn('*Total de este comercio:*', text)
+        self.assertIn('*Envío:*', text)
+        self.assertIn('*Monto total:*', text)
+
+    def test_format_merchant_message_includes_shipping_and_grand_total(self):
+        nbh = self.partner.order_bridge_partner_address_ids[:1].neighborhood_id
+        self.env['merchant_store.messaging_price'].sudo().create({
+            'merchant_id': self.merchant_a.id,
+            'neighborhood_id': nbh.id,
+            'price': 35.0,
+        })
+        orders = self.env['sale.order'].merchant_store_checkout(
+            self.company,
+            self.partner,
+            'tg-checkout-with-shipping',
+            [{'product_id': self.product_a.product_variant_id.id, 'qty': 2}],
+        )
+        order = orders[0]
+        self.assertEqual(order.amount_total, 100.0)
+        self.assertEqual(order.messaging_fee, 35.0)
+        self.assertEqual(order.amount_total_with_messaging, 135.0)
+        text = format_merchant_order_created_message(order)
+        self.assertIn('*Total de este comercio:*', text)
+        self.assertIn('100.00', text)
+        self.assertIn('*Envío:*', text)
+        self.assertIn('35.00', text)
+        self.assertIn('*Monto total:*', text)
+        self.assertIn('135.00', text)
 
     def test_checkout_two_merchants_sends_two_separate_messages(self):
         before = len(self.env.cr.postcommit._funcs)
