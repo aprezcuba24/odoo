@@ -5,6 +5,7 @@ from odoo.http import request
 
 from ..schemas import ProductsListQuery
 from ..schemas.responses import SimpleErrorResponse
+from ..utils.client_version import client_uses_legacy_flat_variants
 from ..utils.decorators import api_access, api_json_response, api_validated_query
 from ..utils.order_stock import filter_available_products, get_catalog_warehouse
 from ..utils.serialization import (
@@ -49,9 +50,16 @@ class CatalogController(http.Controller):
         available = filter_available_products(
             all_products, stock_installed, warehouse, precision
         )
-        groups = group_products_by_template(available)
-        total = len(groups)
-        page = groups[q.offset : q.offset + q.limit]
+        # TODO(legacy-variants <= 1.0.15): eliminar rama al retirar clientes <= 1.0.15.
+        if client_uses_legacy_flat_variants(
+            request.httprequest.headers.get('X-App-Version')
+        ):
+            total = len(available)
+            page = available[q.offset : q.offset + q.limit]
+        else:
+            groups = group_products_by_template(available)
+            total = len(groups)
+            page = groups[q.offset : q.offset + q.limit]
         return api_json_response(
             products_page_response(page, q.limit, q.offset, total),
         )
@@ -66,6 +74,16 @@ class CatalogController(http.Controller):
         stock_installed, warehouse, precision = get_catalog_warehouse(
             request.env, catalog_company
         )
+        # TODO(legacy-variants <= 1.0.15): eliminar rama al retirar clientes <= 1.0.15.
+        if client_uses_legacy_flat_variants(
+            request.httprequest.headers.get('X-App-Version')
+        ):
+            available = filter_available_products(
+                prod, stock_installed, warehouse, precision
+            )
+            if prod not in available:
+                return api_json_response(SimpleErrorResponse(error='not_found'), 404)
+            return api_json_response(product_to_detail_response(prod))
         siblings = Product.search(
             list(product_domain) + [('product_tmpl_id', '=', prod.product_tmpl_id.id)],
             order='id',
