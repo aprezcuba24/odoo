@@ -6,6 +6,8 @@ import uuid
 from odoo import Command
 from odoo.tests.common import HttpCase, tagged
 
+from ..utils.client_version import client_uses_legacy_flat_variants, parse_app_version
+
 
 @tagged('post_install', '-at_install')
 class TestOrderBridgeProductVariants(HttpCase):
@@ -163,3 +165,84 @@ class TestOrderBridgeProductVariants(HttpCase):
         # Out-of-stock variant detail returns 404
         res_404 = self.url_open(f'/api/order_bridge/products/{out_of_stock_v.id}', timeout=60)
         self.assertEqual(res_404.status_code, 404, res_404.text)
+
+    def test_client_version_legacy_flat_variants_parser(self):
+        self.assertEqual(parse_app_version('1.0.15'), (1, 0, 15))
+        self.assertEqual(parse_app_version('1.0.15 apk'), (1, 0, 15))
+        self.assertEqual(parse_app_version('1.0.0 web'), (1, 0, 0))
+        self.assertEqual(parse_app_version('1.0'), (1, 0, 0))
+        self.assertIsNone(parse_app_version(None))
+        self.assertIsNone(parse_app_version(''))
+        self.assertIsNone(parse_app_version('web'))
+
+        self.assertTrue(client_uses_legacy_flat_variants('1.0.15'))
+        self.assertTrue(client_uses_legacy_flat_variants('1.0.15 apk'))
+        self.assertTrue(client_uses_legacy_flat_variants('1.0.0 web'))
+        self.assertTrue(client_uses_legacy_flat_variants('0.9.99'))
+        self.assertFalse(client_uses_legacy_flat_variants('1.0.16'))
+        self.assertFalse(client_uses_legacy_flat_variants('1.0.16 apk'))
+        self.assertFalse(client_uses_legacy_flat_variants('1.1.0 web'))
+        self.assertFalse(client_uses_legacy_flat_variants(None))
+        self.assertFalse(client_uses_legacy_flat_variants(''))
+
+    def test_legacy_client_version_returns_flat_variants_and_newer_groups(self):
+        tmpl = self.env['product.template'].create({
+            'name': 'Pantalon OB Legacy',
+            'sale_ok': True,
+            'order_bridge_visible': True,
+            'list_price': 30.0,
+            'attribute_line_ids': [
+                Command.create({
+                    'attribute_id': self.attr_color.id,
+                    'value_ids': [Command.set([self.val_red.id, self.val_blue.id])],
+                }),
+            ],
+        })
+        variants = tmpl.product_variant_ids.sorted('id')
+        first_v, second_v = variants[0], variants[1]
+
+        for legacy_header in ('1.0.15', '1.0.15 apk'):
+            res = self.url_open(
+                '/api/order_bridge/products?search=Pantalon%20OB%20Legacy',
+                headers={'X-App-Version': legacy_header},
+                timeout=60,
+            )
+            self.assertEqual(res.status_code, 200, res.text)
+            data = json.loads(res.text)
+            matching = [x for x in data['items'] if x['id'] in variants.ids]
+            self.assertEqual(len(matching), 2)
+            by_id = {x['id']: x for x in matching}
+            for v in (first_v, second_v):
+                self.assertEqual(by_id[v.id]['name'], v.display_name)
+                self.assertFalse(by_id[v.id]['has_variants'])
+                self.assertEqual(by_id[v.id]['attributes'], [])
+                self.assertEqual(by_id[v.id]['variants'], [])
+
+        # Detail for legacy client returns only the requested variant without siblings
+        detail_res = self.url_open(
+            f'/api/order_bridge/products/{second_v.id}',
+            headers={'X-App-Version': '1.0.15'},
+            timeout=60,
+        )
+        self.assertEqual(detail_res.status_code, 200, detail_res.text)
+        detail = json.loads(detail_res.text)
+        self.assertEqual(detail['id'], second_v.id)
+        self.assertEqual(detail['name'], second_v.display_name)
+        self.assertFalse(detail['has_variants'])
+        self.assertEqual(detail['variants'], [])
+
+        # 1.0.16 groups variants normally
+        res_new = self.url_open(
+            '/api/order_bridge/products?search=Pantalon%20OB%20Legacy',
+            headers={'X-App-Version': '1.0.16'},
+            timeout=60,
+        )
+        self.assertEqual(res_new.status_code, 200, res_new.text)
+        data_new = json.loads(res_new.text)
+        matching_new = [x for x in data_new['items'] if x['id'] in variants.ids]
+        self.assertEqual(len(matching_new), 1)
+        self.assertTrue(matching_new[0]['has_variants'])
+        self.assertEqual(
+            [v['id'] for v in matching_new[0]['variants']],
+            [first_v.id, second_v.id],
+        )

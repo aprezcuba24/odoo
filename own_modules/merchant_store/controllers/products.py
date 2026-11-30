@@ -4,6 +4,7 @@ from odoo import http
 from odoo.http import request
 
 from odoo.addons.order_bridge.schemas.responses import SimpleErrorResponse
+from odoo.addons.order_bridge.utils.client_version import client_uses_legacy_flat_variants
 from odoo.addons.order_bridge.utils.decorators import (
     api_device_auth,
     api_json_response,
@@ -41,9 +42,16 @@ class MerchantStoreProductsController(http.Controller):
             ])
         Product = request.env['product.product'].sudo().with_company(company)
         all_products = Product.search(domain, order='name, id')
-        groups = group_products_by_template(all_products)
-        total = len(groups)
-        page = groups[q.offset : q.offset + q.limit]
+        # TODO(legacy-variants <= 1.0.15): eliminar rama al retirar clientes <= 1.0.15.
+        if client_uses_legacy_flat_variants(
+            request.httprequest.headers.get('X-App-Version')
+        ):
+            total = len(all_products)
+            page = all_products[q.offset : q.offset + q.limit]
+        else:
+            groups = group_products_by_template(all_products)
+            total = len(groups)
+            page = groups[q.offset : q.offset + q.limit]
         return api_json_response(
             products_page_response(page, q.limit, q.offset, total),
         )
@@ -64,6 +72,11 @@ class MerchantStoreProductsController(http.Controller):
         product = Product.browse(product_id).exists()
         if not product or not product.filtered_domain(domain):
             return api_json_response(SimpleErrorResponse(error='not_found'), 404)
+        # TODO(legacy-variants <= 1.0.15): eliminar rama al retirar clientes <= 1.0.15.
+        if client_uses_legacy_flat_variants(
+            request.httprequest.headers.get('X-App-Version')
+        ):
+            return api_json_response(product_to_detail_response(product))
         siblings = Product.search(
             list(domain) + [('product_tmpl_id', '=', product.product_tmpl_id.id)],
             order='id',

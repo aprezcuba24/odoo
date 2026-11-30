@@ -141,3 +141,61 @@ class TestMerchantStoreVariants(HttpCase):
         orders = json.loads(checkout_res.text)['orders']
         self.assertEqual(len(orders), 1)
         self.assertEqual(orders[0]['lines'][0]['product_id'], second_v.id)
+
+    def test_merchant_legacy_client_version_returns_flat_variants(self):
+        tmpl = self.env['product.template'].with_company(self.company).create({
+            'name': 'Chaqueta Comercio Legacy',
+            'merchant_id': self.merchant_a.id,
+            'sale_ok': True,
+            'list_price': 40.0,
+            'attribute_line_ids': [
+                Command.create({
+                    'attribute_id': self.attr_color.id,
+                    'value_ids': [Command.set([self.val_red.id, self.val_blue.id])],
+                }),
+            ],
+        })
+        variants = tmpl.product_variant_ids.sorted('id')
+        first_v, second_v = variants[0], variants[1]
+
+        legacy_headers = {**self._headers(), 'X-App-Version': '1.0.15 web'}
+        res = self.url_open(
+            f'/api/merchant_store/products?merchant_id={self.merchant_a.id}&search=Chaqueta%20Comercio%20Legacy',
+            headers=legacy_headers,
+            timeout=60,
+        )
+        self.assertEqual(res.status_code, 200, res.text)
+        data = json.loads(res.text)
+        self.assertEqual(data['total'], 2)
+        by_id = {x['id']: x for x in data['items']}
+        for v in (first_v, second_v):
+            self.assertEqual(by_id[v.id]['name'], v.display_name)
+            self.assertFalse(by_id[v.id]['has_variants'])
+            self.assertEqual(by_id[v.id]['variants'], [])
+
+        detail_res = self.url_open(
+            f'/api/merchant_store/products/{second_v.id}',
+            headers=legacy_headers,
+            timeout=60,
+        )
+        self.assertEqual(detail_res.status_code, 200, detail_res.text)
+        detail = json.loads(detail_res.text)
+        self.assertEqual(detail['id'], second_v.id)
+        self.assertEqual(detail['name'], second_v.display_name)
+        self.assertFalse(detail['has_variants'])
+        self.assertEqual(detail['variants'], [])
+
+        new_headers = {**self._headers(), 'X-App-Version': '1.0.16'}
+        res_new = self.url_open(
+            f'/api/merchant_store/products?merchant_id={self.merchant_a.id}&search=Chaqueta%20Comercio%20Legacy',
+            headers=new_headers,
+            timeout=60,
+        )
+        self.assertEqual(res_new.status_code, 200, res_new.text)
+        data_new = json.loads(res_new.text)
+        self.assertEqual(data_new['total'], 1)
+        self.assertTrue(data_new['items'][0]['has_variants'])
+        self.assertEqual(
+            [v['id'] for v in data_new['items'][0]['variants']],
+            [first_v.id, second_v.id],
+        )
