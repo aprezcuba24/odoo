@@ -21,6 +21,18 @@ class ResCompany(models.Model):
         index=True,
         copy=False,
     )
+    order_bridge_gateway_currency_id = fields.Many2one(
+        'res.currency',
+        string='Moneda de cobro en pasarela',
+        help=(
+            'Moneda en la que se cobran los pedidos pagados con pasarela online. '
+            'Si está vacía se usa la moneda de la compañía.'
+        ),
+    )
+
+    def _order_bridge_gateway_currency(self):
+        self.ensure_one()
+        return self.order_bridge_gateway_currency_id or self.currency_id
 
     _order_bridge_slug_uniq = models.Constraint(
         'unique(order_bridge_slug)',

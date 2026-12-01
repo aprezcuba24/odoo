@@ -2,6 +2,7 @@
 
 from . import test_merchant
 from . import test_merchant_checkout
+from . import test_merchant_multi_currency
 from . import test_merchant_order
 from . import test_merchant_product
 from . import test_merchant_store_api

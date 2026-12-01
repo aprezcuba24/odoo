@@ -148,15 +148,25 @@ class OrderCreateBody(BaseModel):
         max_length=128,
         description='Código promocional o cupón (opcional).',
     )
+    payment_method: Literal['offline', 'gateway'] = Field(
+        default='offline',
+        description='Modo de pago: offline (sin pasarela, una moneda por llamada) o gateway (conversión a moneda de cobro).',
+    )
+    client_purchase_id: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=64,
+        description='Identificador compartido entre pedido de tienda y subórdenes de comercios (obligatorio si payment_method es gateway).',
+    )
 
-    @field_validator('promo_code')
+    @field_validator('promo_code', 'client_purchase_id')
     @classmethod
     def promo_code_not_blank(cls, v: str | None) -> str | None:
         if v is None:
             return v
         s = str(v).strip()
         if not s:
-            raise ValueError('promo_code no puede estar vacío')
+            raise ValueError('el campo no puede estar vacío')
         return s
 
     @field_validator('client_order_id')
@@ -171,6 +181,10 @@ class OrderCreateBody(BaseModel):
 
     @model_validator(mode='after')
     def check_stock(self, info: ValidationInfo) -> OrderCreateBody:
+        if self.payment_method == 'gateway' and not self.client_purchase_id:
+            raise ValueError(
+                'client_purchase_id es obligatorio cuando payment_method es gateway'
+            )
         ctx = info.context
         if not ctx:
             return self

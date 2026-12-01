@@ -15,6 +15,16 @@ class PaymentGatewayPaymentAttempt(models.Model):
         ondelete='cascade',
         index=True,
     )
+    order_ids = fields.Many2many(
+        'sale.order',
+        string='Pedidos de la compra',
+        help='Pedidos cubiertos por este intento cuando se cobra una compra completa.',
+    )
+    purchase_id = fields.Char(
+        string='Id. compra cliente',
+        index=True,
+        copy=False,
+    )
     provider_code = fields.Char(
         string='Proveedor',
         required=True,

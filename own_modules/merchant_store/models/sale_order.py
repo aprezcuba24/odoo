@@ -11,6 +11,10 @@ from odoo.addons.order_bridge.listeners.store_state_push_listener import (
     _schedule_store_state_push,
 )
 from odoo.addons.order_bridge.utils.constant import ORDER_BRIDGE_ALLOWED_STORE_TRANSITIONS
+from odoo.addons.order_bridge.utils.currency import (
+    can_convert_currency,
+    resolve_order_currency_and_pricelist,
+)
 from odoo.addons.order_bridge.utils.telegram_client import send_message
 
 from ..utils.telegram_merchant_message import format_merchant_order_created_message
@@ -61,6 +65,17 @@ class SaleOrder(models.Model):
             order.amount_total_with_messaging = (order.amount_total or 0.0) + (
                 order.messaging_fee or 0.0
             )
+
+    def _order_bridge_payable_total(self) -> float:
+        self.ensure_one()
+        total = super()._order_bridge_payable_total()
+        if self.merchant_id:
+            total += float(self.messaging_fee or 0.0)
+        return total
+
+    @api.depends('messaging_fee')
+    def _compute_order_bridge_payment_amounts(self):
+        return super()._compute_order_bridge_payment_amounts()
 
     _merchant_store_checkout_merchant_unique = models.Constraint(
         'unique(company_id, client_checkout_id, merchant_id)',
@@ -120,7 +135,10 @@ class SaleOrder(models.Model):
 
         vals['order_bridge_origin'] = False
         companies = merchant_orders.mapped('merchant_id.company_id')
-        if len(companies) == 1:
+        if len(companies) == 1 and (
+            'company_id' in vals
+            or any(o.company_id != companies for o in merchant_orders)
+        ):
             vals['company_id'] = companies.id
 
     @api.constrains('merchant_id', 'client_checkout_id', 'order_bridge_order_id')
@@ -228,9 +246,42 @@ class SaleOrder(models.Model):
         """Freeze address snapshot and, for merchant suborders, the neighborhood messaging fee."""
         res = super()._order_bridge_store_customer_snapshot()
         if self.merchant_id:
-            snap = self.order_bridge_snapshot_address_id.sudo() if res else False
-            neighborhood = snap.neighborhood_id if snap else False
-            fee = self.merchant_id.sudo().get_messaging_price(neighborhood) if neighborhood else 0.0
+            if not self.env.context.get('merchant_store_include_messaging_fee', True):
+                fee = 0.0
+            else:
+                snap = self.order_bridge_snapshot_address_id.sudo() if res else False
+                neighborhood = snap.neighborhood_id if snap else False
+                fee = (
+                    self.merchant_id.sudo().get_messaging_price(neighborhood)
+                    if neighborhood
+                    else 0.0
+                )
+                if (
+                    fee
+                    and self.currency_id
+                    and self.company_id.currency_id
+                    and self.currency_id != self.company_id.currency_id
+                ):
+                    if not can_convert_currency(
+                        self.env,
+                        self.company_id.currency_id,
+                        self.currency_id,
+                        self.company_id,
+                    ):
+                        raise UserError(
+                            _(
+                                'No hay tasa de cambio configurada para convertir '
+                                'la mensajería de %(src)s a %(dst)s.',
+                                src=self.company_id.currency_id.name,
+                                dst=self.currency_id.name,
+                            )
+                        )
+                    fee = self.company_id.currency_id._convert(
+                        fee,
+                        self.currency_id,
+                        self.company_id,
+                        fields.Date.context_today(self),
+                    )
             self.sudo().write({'messaging_fee': fee})
         return res
 
@@ -272,6 +323,10 @@ class SaleOrder(models.Model):
         client_checkout_id,
         lines,
         order_bridge_order=None,
+        payment_method='offline',
+        client_purchase_id=None,
+        include_messaging_fee=True,
+        device=None,
     ):
         """Split merchant lines into one draft suborder per merchant (idempotent).
 
@@ -303,14 +358,31 @@ class SaleOrder(models.Model):
             linked = self.browse()
 
         by_merchant = self._merchant_store_group_checkout_lines(company, lines)
-        Order = self.with_company(company).with_context(merchant_store_api_checkout=True)
+        all_products = [
+            product
+            for merchant_lines in by_merchant.values()
+            for product, _qty in merchant_lines
+        ]
+        _target_currency, pricelist = resolve_order_currency_and_pricelist(
+            self.env,
+            company,
+            partner,
+            all_products,
+            payment_method=payment_method,
+        )
+        Order = self.with_company(company).with_context(
+            merchant_store_api_checkout=True,
+            merchant_store_include_messaging_fee=bool(include_messaging_fee),
+        )
         created = Order.browse()
         for merchant, merchant_lines in by_merchant.items():
             vals = {
                 'partner_id': partner.id,
                 'merchant_id': merchant.id,
                 'company_id': company.id,
+                'pricelist_id': pricelist.id,
                 'client_checkout_id': checkout_id,
+                'order_bridge_payment_mode': payment_method,
                 'order_line': [
                     Command.create({
                         'product_id': product.id,
@@ -321,6 +393,10 @@ class SaleOrder(models.Model):
             }
             if linked:
                 vals['order_bridge_order_id'] = linked.id
+            if client_purchase_id:
+                vals['order_bridge_purchase_id'] = client_purchase_id
+            if device:
+                vals['order_bridge_device_id'] = device.id
             created |= Order.create(vals)
         return created
 

@@ -8,6 +8,7 @@ from odoo.http import request
 from ..schemas import OrderCreateBody, OrdersListQuery
 from ..schemas.responses import MessageErrorResponse, SimpleErrorResponse
 from ..utils.concurrency import pg_advisory_xact_lock_device
+from ..utils.currency import resolve_order_currency_and_pricelist
 from ..utils.decorators import (
     api_cors_preflight,
     api_device_auth,
@@ -70,18 +71,35 @@ class OrdersController(http.Controller):
         # Public auth has no tenant in env.companies; with_company so sale's
         # _check_order_line_company_id (_accessible_branches) accepts same-company products.
         Order = request.env['sale.order'].sudo().with_company(_catalog_company)
-        line_cmds, line_error = self._build_line_commands(body.lines, product_domain)
+        line_cmds, products, line_error = self._build_line_commands(body.lines, product_domain)
         if line_error:
             return line_error
+        try:
+            _target_currency, pricelist = resolve_order_currency_and_pricelist(
+                request.env,
+                _catalog_company,
+                partner,
+                products,
+                payment_method=body.payment_method,
+            )
+        except UserError as e:
+            return api_json_response(
+                MessageErrorResponse(error='validation', message=str(e)),
+                400,
+            )
         order_vals = {
             'partner_id': partner.id,
             'company_id': _catalog_company.id,
+            'pricelist_id': pricelist.id,
             'order_bridge_origin': 'app',
             'order_bridge_device_id': device.id,
+            'order_bridge_payment_mode': body.payment_method,
             'order_line': line_cmds,
         }
         if body.client_order_id:
             order_vals['order_bridge_client_order_id'] = body.client_order_id
+        if body.client_purchase_id:
+            order_vals['order_bridge_purchase_id'] = body.client_purchase_id
         warehouse = get_order_bridge_warehouse(request.env, _catalog_company)
         if warehouse:
             order_vals['warehouse_id'] = warehouse.id
@@ -100,22 +118,24 @@ class OrdersController(http.Controller):
 
     def _build_line_commands(self, lines, product_domain):
         line_cmds = []
+        products = []
         Product = request.env['product.product'].sudo()
         for line in lines:
             product = Product.browse(line.product_id).exists()
             if not product or not product.filtered_domain(product_domain):
-                return None, api_json_response(
+                return None, None, api_json_response(
                     MessageErrorResponse(
                         error='validation',
                         message=f'el producto {line.product_id} no está disponible',
                     ),
                     400,
                 )
+            products.append(product)
             line_cmds.append(Command.create({
                 'product_id': product.id,
                 'product_uom_qty': line.qty,
             }))
-        return line_cmds, None
+        return line_cmds, products, None
 
     def _retrieve_order(self, order_id, api_partner):
         order = request.env['sale.order'].sudo().browse(order_id).exists()

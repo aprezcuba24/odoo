@@ -10,6 +10,27 @@
             "title": "Client Checkout Id",
             "type": "string"
           },
+          "client_purchase_id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Identificador compartido con el pedido de tienda (obligatorio si payment_method es gateway).",
+            "title": "Client Purchase Id"
+          },
+          "include_messaging_fee": {
+            "default": true,
+            "description": "Si es false, no congela tarifa de mensajer\u00eda en las sub\u00f3rdenes de este checkout (\u00fatil para partes adicionales del mismo comerciante en otra moneda).",
+            "title": "Include Messaging Fee",
+            "type": "boolean"
+          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/CheckoutLineIn"
@@ -30,6 +51,16 @@
             ],
             "default": null,
             "title": "Order Bridge Order Id"
+          },
+          "payment_method": {
+            "default": "offline",
+            "description": "Modo de pago: offline (sin pasarela, una moneda por llamada) o gateway (conversi\u00f3n a moneda de cobro).",
+            "enum": [
+              "offline",
+              "gateway"
+            ],
+            "title": "Payment Method",
+            "type": "string"
           }
         },
         "required": [
@@ -588,6 +619,18 @@
             "title": "Attributes",
             "type": "array"
           },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Currency"
+          },
           "description_sale": {
             "anyOf": [
               {
@@ -683,6 +726,18 @@
             },
             "title": "Attributes",
             "type": "array"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Currency"
           },
           "has_variants": {
             "default": false,
@@ -1005,6 +1060,18 @@
             },
             "title": "Attribute Value Ids",
             "type": "array"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Currency"
           },
           "id": {
             "title": "Id",

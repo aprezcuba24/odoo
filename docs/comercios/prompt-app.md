@@ -1,5 +1,7 @@
 # Adaptar la app a Comercios (`merchant_store`)
 
+> Para precios multi-moneda (catálogo con `currency`, pago `offline` por moneda y pago `gateway` unificado), ver también [`docs/monedas/prompt-app.md`](../monedas/prompt-app.md).
+
 Contrato OpenAPI 3.1 de la API nueva:
 
 - `GET /merchant_store/static/openapi.json` (o `GET /api/merchant_store/openapi.json` con CORS)

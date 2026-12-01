@@ -4,9 +4,10 @@ from odoo import http
 from odoo.http import request
 
 from ..schemas import ProductsListQuery
-from ..schemas.responses import SimpleErrorResponse
+from ..schemas.responses import CheckoutCurrencyResponse, SimpleErrorResponse
 from ..utils.client_version import client_uses_legacy_flat_variants
-from ..utils.decorators import api_access, api_json_response, api_validated_query
+from ..utils.currency import checkout_currency_payload
+from ..utils.decorators import api_access, api_device_auth, api_json_response, api_validated_query
 from ..utils.order_stock import filter_available_products, get_catalog_warehouse
 from ..utils.serialization import (
     categories_list_response,
@@ -94,3 +95,20 @@ class CatalogController(http.Controller):
         if prod not in available:
             return api_json_response(SimpleErrorResponse(error='not_found'), 404)
         return api_json_response(product_to_detail_response(prod, variants=available))
+
+    @http.route(
+        '/api/order_bridge/checkout-currency',
+        type='http',
+        auth='public',
+        methods=['GET', 'OPTIONS'],
+        csrf=False,
+    )
+    @api_device_auth
+    def checkout_currency(self, api_device=None, api_partner=None, **kwargs):
+        device = api_device.sudo()
+        partner = api_partner.sudo()
+        company = request.env['res.company']._order_bridge_catalog_company_for_partner(
+            partner, device.company_id,
+        )
+        payload = checkout_currency_payload(request.env, company)
+        return api_json_response(CheckoutCurrencyResponse(**payload))

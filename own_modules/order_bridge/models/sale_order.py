@@ -81,6 +81,21 @@ class SaleOrder(models.Model):
         index=True,
         help='Clave de idempotencia enviada por la app móvil al crear el pedido.',
     )
+    order_bridge_payment_mode = fields.Selection(
+        selection=[
+            ('offline', 'Sin pasarela'),
+            ('gateway', 'Pasarela'),
+        ],
+        string='Modo de pago (Tienda Apk)',
+        default='offline',
+        copy=False,
+    )
+    order_bridge_purchase_id = fields.Char(
+        string='Id. compra cliente',
+        copy=False,
+        index=True,
+        help='Identificador compartido entre pedido de tienda y subórdenes de comercios en un mismo cobro online.',
+    )
     order_bridge_promo_code = fields.Char(
         string='Código promocional',
         readonly=True,
@@ -179,6 +194,10 @@ class SaleOrder(models.Model):
         ),
     ]
 
+    def _order_bridge_payable_total(self) -> float:
+        self.ensure_one()
+        return float(self.amount_total or 0.0)
+
     @api.depends(
         'amount_total',
         'currency_id',
@@ -198,7 +217,7 @@ class SaleOrder(models.Model):
             if not track_due:
                 order.order_bridge_amount_due = 0.0
                 continue
-            due = order.amount_total - paid
+            due = order._order_bridge_payable_total() - paid
             if float_compare(due, 0.0, precision_rounding=rounding) <= 0:
                 order.order_bridge_amount_due = 0.0
             else:
@@ -210,12 +229,13 @@ class SaleOrder(models.Model):
                 continue
             rounding = order.currency_id.rounding or 0.01
             paid = sum(order.order_bridge_payment_ids.mapped('amount'))
-            if float_compare(paid, order.amount_total, precision_rounding=rounding) > 0:
+            payable_total = order._order_bridge_payable_total()
+            if float_compare(paid, payable_total, precision_rounding=rounding) > 0:
                 raise UserError(
                     _(
                         'La suma de cobros (%(paid)s) no puede superar el total del pedido (%(total)s).',
                         paid=paid,
-                        total=order.amount_total,
+                        total=payable_total,
                     )
                 )
 

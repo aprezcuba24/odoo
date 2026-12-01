@@ -89,6 +89,7 @@ class MerchantProductListRow(BaseModel):
     id: int
     name: str
     list_price: float
+    currency: str | None = None
     merchant_id: int
     uom_name: str | None = None
     image_url: str | None = None
@@ -97,7 +98,7 @@ class MerchantProductListRow(BaseModel):
     attributes: list[ProductAttributeOut] = Field(default_factory=list)
     variants: list[ProductVariantOut] = Field(default_factory=list)
 
-    @field_validator('uom_name', mode='before')
+    @field_validator('uom_name', 'currency', mode='before')
     @classmethod
     def uom_falsy(cls, v: Any) -> str | None:
         return _odoo_falsy_str(v)
