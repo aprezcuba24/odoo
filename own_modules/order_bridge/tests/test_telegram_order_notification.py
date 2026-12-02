@@ -76,6 +76,7 @@ class TestOrderBridgeTelegramOrderNotification(TransactionCase):
         self.assertIn('*Cliente:* Yiselis Cruz', text)
         self.assertIn('*Teléfono:* +5355512345', text)
         self.assertIn('Altahabana. Boyeros', text)
+        self.assertIn(f'*Moneda:* {order.currency_id.name}', text)
         self.assertIn('*Productos*', text)
         self.assertIn('Leche en polvo Malibú (1kg)', text)
         self.assertIn(r'Aceite \*especial\*', text)
