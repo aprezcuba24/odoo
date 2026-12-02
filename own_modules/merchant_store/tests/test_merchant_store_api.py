@@ -121,9 +121,85 @@ class TestMerchantStoreApi(HttpCase):
             headers['Content-Type'] = 'application/json'
         return headers
 
-    def test_merchants_requires_bearer(self):
-        res = self.url_open('/api/merchant_store/merchants', timeout=60)
-        self.assertEqual(res.status_code, 401, res.text)
+    def test_catalog_public_without_device_key(self):
+        headers_a = {'X-Company-Slug': self.company_a.order_bridge_slug}
+        headers_b = {'X-Company-Slug': self.company_b.order_bridge_slug}
+
+        res_merchants = self.url_open(
+            '/api/merchant_store/merchants',
+            headers=headers_a,
+            timeout=60,
+        )
+        self.assertEqual(res_merchants.status_code, 200, res_merchants.text)
+        names = {item['name'] for item in json.loads(res_merchants.text)['items']}
+        self.assertIn('API Merchant A', names)
+        self.assertIn('API Merchant A2', names)
+        self.assertNotIn('API Merchant Archived', names)
+        self.assertNotIn('API Merchant B', names)
+
+        res_other = self.url_open(
+            '/api/merchant_store/merchants',
+            headers=headers_b,
+            timeout=60,
+        )
+        self.assertEqual(res_other.status_code, 200, res_other.text)
+        self.assertEqual(
+            {item['name'] for item in json.loads(res_other.text)['items']},
+            {'API Merchant B'},
+        )
+
+        res_detail = self.url_open(
+            f'/api/merchant_store/merchants/{self.merchant_a.id}',
+            headers=headers_a,
+            timeout=60,
+        )
+        self.assertEqual(res_detail.status_code, 200, res_detail.text)
+        self.assertEqual(json.loads(res_detail.text)['id'], self.merchant_a.id)
+
+        res_products = self.url_open(
+            '/api/merchant_store/products',
+            headers=headers_a,
+            timeout=60,
+        )
+        self.assertEqual(res_products.status_code, 200, res_products.text)
+        product_ids = {item['id'] for item in json.loads(res_products.text)['items']}
+        self.assertIn(self.product_a.product_variant_id.id, product_ids)
+        self.assertIn(self.product_a2.product_variant_id.id, product_ids)
+        self.assertNotIn(self.product_archived_merchant.product_variant_id.id, product_ids)
+        self.assertNotIn(self.product_b.product_variant_id.id, product_ids)
+        self.assertNotIn(self.own_product_a.product_variant_id.id, product_ids)
+
+        res_product_detail = self.url_open(
+            f'/api/merchant_store/products/{self.product_a.product_variant_id.id}',
+            headers=headers_a,
+            timeout=60,
+        )
+        self.assertEqual(res_product_detail.status_code, 200, res_product_detail.text)
+        self.assertEqual(
+            json.loads(res_product_detail.text)['id'],
+            self.product_a.product_variant_id.id,
+        )
+
+    def test_checkout_orders_purchases_require_bearer(self):
+        res_checkout = self.url_open(
+            '/api/merchant_store/checkouts',
+            data=json.dumps({
+                'client_checkout_id': str(uuid.uuid4()),
+                'lines': [
+                    {'product_id': self.product_a.product_variant_id.id, 'qty': 1},
+                ],
+            }),
+            headers={'Content-Type': 'application/json'},
+            timeout=60,
+            method='POST',
+        )
+        self.assertEqual(res_checkout.status_code, 401, res_checkout.text)
+
+        res_orders = self.url_open('/api/merchant_store/orders', timeout=60)
+        self.assertEqual(res_orders.status_code, 401, res_orders.text)
+
+        res_purchases = self.url_open('/api/merchant_store/purchases', timeout=60)
+        self.assertEqual(res_purchases.status_code, 401, res_purchases.text)
 
     def test_merchants_company_isolation_and_active_only(self):
         key_a, _device_a = self._register_device(self.company_a)

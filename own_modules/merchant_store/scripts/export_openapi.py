@@ -144,21 +144,18 @@ def build_spec(pkg_name: str) -> dict[str, Any]:
     paths: dict[str, Any] = {
         '/api/merchant_store/merchants': {
             'get': {
-                'summary': 'Listar comerciantes activos de la compañía del dispositivo',
+                'summary': 'Listar comerciantes activos (catálogo público)',
                 'operationId': 'merchant_store_merchants_list',
-                'security': [{'deviceBearer': []}],
                 'responses': {
                     '200': _ok('MerchantsListResponse'),
-                    **unauthorized,
                     **not_found,
                 },
             },
         },
         '/api/merchant_store/merchants/{merchant_id}': {
             'get': {
-                'summary': 'Detalle de un comerciante activo',
+                'summary': 'Detalle de un comerciante activo (catálogo público)',
                 'operationId': 'merchant_store_merchant_detail',
-                'security': [{'deviceBearer': []}],
                 'parameters': [
                     {
                         'name': 'merchant_id',
@@ -169,7 +166,6 @@ def build_spec(pkg_name: str) -> dict[str, Any]:
                 ],
                 'responses': {
                     '200': _ok('MerchantRow'),
-                    **unauthorized,
                     **not_found,
                 },
             },
@@ -224,9 +220,8 @@ def build_spec(pkg_name: str) -> dict[str, Any]:
         },
         '/api/merchant_store/products': {
             'get': {
-                'summary': 'Listado de productos de comerciantes (paginado)',
+                'summary': 'Listado de productos de comerciantes (paginado, catálogo público)',
                 'operationId': 'merchant_store_products_list',
-                'security': [{'deviceBearer': []}],
                 'parameters': [
                     {
                         'name': 'limit',
@@ -257,16 +252,14 @@ def build_spec(pkg_name: str) -> dict[str, Any]:
                 'responses': {
                     '200': _ok('MerchantProductsPageResponse'),
                     **val_400_query,
-                    **unauthorized,
                     **not_found,
                 },
             },
         },
         '/api/merchant_store/products/{product_id}': {
             'get': {
-                'summary': 'Detalle de producto de comerciante',
+                'summary': 'Detalle de producto de comerciante (catálogo público)',
                 'operationId': 'merchant_store_product_detail',
-                'security': [{'deviceBearer': []}],
                 'parameters': [
                     {
                         'name': 'product_id',
@@ -277,7 +270,6 @@ def build_spec(pkg_name: str) -> dict[str, Any]:
                 ],
                 'responses': {
                     '200': _ok('MerchantProductDetailResponse'),
-                    **unauthorized,
                     **not_found,
                 },
             },
@@ -398,11 +390,14 @@ def build_spec(pkg_name: str) -> dict[str, Any]:
         'openapi': '3.1.0',
         'info': {
             'title': 'API Comercios',
-            'version': '19.0.1.9.0',
+            'version': '19.0.1.11.0',
             'description': (
                 'API REST JSON para productos y subórdenes de comerciantes externos bajo '
-                '`/api/merchant_store/`. Autenticación con la clave de dispositivo de Tienda Apk '
-                '(Bearer). La compañía es la del dispositivo; estas rutas no leen `X-Company-Slug`.'
+                '`/api/merchant_store/`. El catálogo (comerciantes y productos) es público: '
+                'Bearer opcional; la compañía se resuelve como en el catálogo de Tienda Apk '
+                '(`X-Company-Slug`, `company_slug`, subdominio o compañía única / del dispositivo). '
+                'Checkout, precios de mensajería, órdenes y compras exigen Bearer; entonces '
+                'la compañía es la del dispositivo.'
             ),
         },
         'paths': paths,
