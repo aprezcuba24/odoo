@@ -1393,7 +1393,7 @@
   "info": {
     "description": "API REST JSON para productos y sub\u00f3rdenes de comerciantes externos bajo `/api/merchant_store/`. El cat\u00e1logo (comerciantes y productos) es p\u00fablico: Bearer opcional; la compa\u00f1\u00eda se resuelve como en el cat\u00e1logo de Tienda Apk (`X-Company-Slug`, `company_slug`, subdominio o compa\u00f1\u00eda \u00fanica / del dispositivo). Checkout, precios de mensajer\u00eda, \u00f3rdenes y compras exigen Bearer; entonces la compa\u00f1\u00eda es la del dispositivo.",
     "title": "API Comercios",
-    "version": "19.0.1.11.0"
+    "version": "19.0.1.12.0"
   },
   "openapi": "3.1.0",
   "paths": {

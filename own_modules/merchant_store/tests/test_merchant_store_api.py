@@ -11,6 +11,7 @@ from odoo.addons.order_bridge.schemas.responses import (
     SaleOrderDetailResponse,
     SaleOrderSummary,
 )
+from odoo.addons.order_bridge.utils.constant import API_LANG
 
 
 @tagged('post_install', '-at_install')
@@ -51,11 +52,14 @@ class TestMerchantStoreApi(HttpCase):
         })
 
         ProductTemplate = cls.env['product.template']
+        cls.uom_dozen = cls.env.ref('uom.product_uom_dozen')
         cls.product_a = ProductTemplate.with_company(cls.company_a).create({
             'name': 'API producto A',
             'list_price': 20.0,
             'merchant_id': cls.merchant_a.id,
             'sale_ok': True,
+            'uom_id': cls.uom_dozen.id,
+            'description_sale': 'Descripción API producto A',
         })
         cls.product_a2 = ProductTemplate.with_company(cls.company_a).create({
             'name': 'API producto A2',
@@ -175,10 +179,13 @@ class TestMerchantStoreApi(HttpCase):
             timeout=60,
         )
         self.assertEqual(res_product_detail.status_code, 200, res_product_detail.text)
+        product_detail = json.loads(res_product_detail.text)
+        self.assertEqual(product_detail['id'], self.product_a.product_variant_id.id)
         self.assertEqual(
-            json.loads(res_product_detail.text)['id'],
-            self.product_a.product_variant_id.id,
+            product_detail['uom_name'],
+            self.uom_dozen.with_context(lang=API_LANG).name,
         )
+        self.assertEqual(product_detail['description_sale'], 'Descripción API producto A')
 
     def test_checkout_orders_purchases_require_bearer(self):
         res_checkout = self.url_open(

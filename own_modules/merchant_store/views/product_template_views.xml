@@ -8,6 +8,7 @@
             <list string="Productos del comerciante">
                 <field name="name"/>
                 <field name="list_price"/>
+                <field name="uom_id" string="Unidad de medida" optional="show"/>
                 <field name="price_currency_id" string="Moneda" optional="show"/>
                 <field name="merchant_id"/>
                 <field name="active" column_invisible="True"/>
@@ -37,12 +38,19 @@
                             <field name="merchant_id" required="1"
                                 domain="[('company_id', 'in', allowed_company_ids)]"/>
                             <field name="list_price"/>
+                            <field name="uom_id" string="Unidad de medida"
+                                widget="many2one_uom"
+                                options="{'no_create': True, 'no_quick_create': True}"/>
                             <field name="price_currency_id" options="{'no_create': True}"/>
                         </group>
                         <group>
                             <field name="company_id" groups="!base.group_multi_company" invisible="1"/>
                             <field name="company_id" groups="base.group_multi_company" readonly="1"/>
                         </group>
+                    </group>
+                    <group string="Descripción">
+                        <field name="description_sale" nolabel="1" colspan="2"
+                            placeholder="Texto visible para el cliente en la tienda"/>
                     </group>
                     <notebook>
                         <page name="variants" string="Atributos y variantes">
