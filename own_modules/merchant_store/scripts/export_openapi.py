@@ -390,7 +390,7 @@ def build_spec(pkg_name: str) -> dict[str, Any]:
         'openapi': '3.1.0',
         'info': {
             'title': 'API Comercios',
-            'version': '19.0.1.11.0',
+            'version': '19.0.1.12.0',
             'description': (
                 'API REST JSON para productos y subórdenes de comerciantes externos bajo '
                 '`/api/merchant_store/`. El catálogo (comerciantes y productos) es público: '

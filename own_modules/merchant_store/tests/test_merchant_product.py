@@ -250,3 +250,23 @@ class TestMerchantStoreProduct(TransactionCase):
         product.merchant_id = self.merchant_a
         product._onchange_merchant_id_company()
         self.assertEqual(product.company_id, self.company_a)
+
+    def test_merchant_product_form_exposes_uom_and_description(self):
+        form = self.env.ref('merchant_store.view_merchant_store_product_template_form')
+        arch = form.arch_db or ''
+        self.assertIn('name="uom_id"', arch)
+        self.assertIn('name="description_sale"', arch)
+        list_view = self.env.ref('merchant_store.view_merchant_store_product_template_list')
+        list_arch = list_view.arch_db or ''
+        self.assertIn('name="uom_id"', list_arch)
+
+    def test_merchant_product_persists_uom_and_description_sale(self):
+        uom_dozen = self.env.ref('uom.product_uom_dozen')
+        product = self.env['product.template'].with_company(self.company_a).create({
+            'name': 'Producto con UoM',
+            'merchant_id': self.merchant_a.id,
+            'uom_id': uom_dozen.id,
+            'description_sale': 'Descripción visible en tienda',
+        })
+        self.assertEqual(product.uom_id, uom_dozen)
+        self.assertEqual(product.description_sale, 'Descripción visible en tienda')
