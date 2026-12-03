@@ -5,6 +5,7 @@ from odoo.http import request
 
 from odoo.addons.order_bridge.schemas.responses import SimpleErrorResponse
 from odoo.addons.order_bridge.utils.decorators import (
+    api_access,
     api_device_auth,
     api_json_response,
     api_validated_query,
@@ -28,10 +29,10 @@ class MerchantStoreMerchantsController(http.Controller):
         methods=['GET', 'OPTIONS'],
         csrf=False,
     )
-    @api_device_auth
+    @api_access
     @api_merchant_store_enabled
-    def merchants(self, api_device=None, **kwargs):
-        company = api_device.sudo().company_id
+    def merchants(self, catalog_company=None, **kwargs):
+        company = catalog_company.sudo()
         merchants = request.env['merchant_store.merchant'].sudo().search([
             ('company_id', '=', company.id),
             ('active', '=', True),
@@ -45,10 +46,10 @@ class MerchantStoreMerchantsController(http.Controller):
         methods=['GET', 'OPTIONS'],
         csrf=False,
     )
-    @api_device_auth
+    @api_access
     @api_merchant_store_enabled
-    def merchant_detail(self, merchant_id, api_device=None, **kwargs):
-        company = api_device.sudo().company_id
+    def merchant_detail(self, merchant_id, catalog_company=None, **kwargs):
+        company = catalog_company.sudo()
         merchant = request.env['merchant_store.merchant'].sudo().browse(merchant_id).exists()
         if not merchant or not merchant.active or merchant.company_id != company:
             return api_json_response(SimpleErrorResponse(error='not_found'), 404)

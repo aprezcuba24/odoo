@@ -241,6 +241,7 @@ def product_variant_payload(product, variants=None):
             ProductVariantOut(
                 id=variant.id,
                 list_price=float(variant.lst_price),
+                currency=variant.currency_id.name if variant.currency_id else None,
                 attribute_value_ids=v_ptav_ids,
                 image_url=v_img,
                 image_thumbnail_url=v_thumb,
@@ -260,6 +261,7 @@ def product_to_list_row(product, variants=None):
         name=name,
         default_code=product.default_code,
         list_price=float(product.lst_price),
+        currency=product.currency_id.name if product.currency_id else None,
         uom_name=product.uom_id.name if product.uom_id else None,
         barcode=product.barcode,
         category=_category_from_template(product.product_tmpl_id),
@@ -448,6 +450,7 @@ def sale_order_to_created_response(order):
         order_ref=order.order_bridge_ref,
         state=order.state,
         amount_total=float(order.amount_total),
+        currency=order.currency_id.name if order.currency_id else None,
         promo_code=promo_code,
         discount_amount=discount_amount,
         device_validated=order.order_bridge_device_phone_validated,

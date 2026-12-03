@@ -30,6 +30,7 @@ def format_order_created_message(order) -> str:
         product_lines.append(f'👉 {name}: {qty} x {price_unit} = {subtotal}')
 
     products_block = '\n'.join(product_lines) if product_lines else escape_markdown('-')
+    currency = escape_markdown(order.currency_id.name or '')
     total = format_money(order, order.amount_total)
 
     promo_code, discount_amount = _coupon_fields_from_order(order)
@@ -49,6 +50,7 @@ def format_order_created_message(order) -> str:
         f'*Cliente:* {client}\n'
         f'*Teléfono:* {phone}\n'
         f'*Dirección:* {address}\n'
+        f'*Moneda:* {currency}\n'
         '\n'
         '*Productos*\n'
         f'{products_block}\n'

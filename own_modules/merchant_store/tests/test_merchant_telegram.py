@@ -98,6 +98,7 @@ class TestMerchantStoreTelegramNotification(TransactionCase):
         self.assertIn('*Cliente:* Yiselis Cruz', text)
         self.assertIn('*Teléfono:* +5355512345', text)
         self.assertIn('Altahabana. Boyeros', text)
+        self.assertIn(f'*Moneda:* {order.currency_id.name}', text)
         self.assertIn('*Productos de este comercio*', text)
         self.assertIn('Pan artesanal', text)
         self.assertIn('*Total de este comercio:*', text)

@@ -9,6 +9,7 @@ from . import test_messaging_guide
 from . import test_mobile_deliveries
 from . import test_mobile_modules_payments
 from . import test_multi_company_isolation
+from . import test_multi_currency
 from . import test_order_bridge_admin_stock
 from . import test_order_bridge_api
 from . import test_order_bridge_categories

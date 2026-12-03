@@ -347,8 +347,41 @@ def backfill_order_bridge_company_ids(env):
     return len(rows)
 
 
+def backfill_product_price_currency_ids(env) -> int:
+    """Populate ``product.template.price_currency_id`` on existing templates."""
+    main_company = env["res.company"].sudo()._get_main_company()
+    if not main_company or not main_company.currency_id:
+        return 0
+    env["product.template"].flush_model(["price_currency_id", "company_id"])
+    env.cr.execute(
+        """
+        UPDATE product_template pt
+           SET price_currency_id = COALESCE(c.currency_id, %s)
+          FROM (SELECT id, currency_id FROM res_company) c
+         WHERE pt.company_id = c.id
+           AND pt.price_currency_id IS NULL
+        """,
+        [main_company.currency_id.id],
+    )
+    updated = env.cr.rowcount
+    env.cr.execute(
+        """
+        UPDATE product_template
+           SET price_currency_id = %s
+         WHERE company_id IS NULL
+           AND price_currency_id IS NULL
+        """,
+        [main_company.currency_id.id],
+    )
+    updated += env.cr.rowcount
+    if updated:
+        env["product.template"].invalidate_model(["price_currency_id", "currency_id"])
+    return updated
+
+
 def post_init_hook(env):
     """Odoo 19 passes ``env`` to ``post_init_hook`` (see odoo/modules/loading.py)."""
     ensure_order_bridge_sequences(env)
     backfill_order_bridge_company_ids(env)
+    backfill_product_price_currency_ids(env)
     provision_media_fs_storage(env)

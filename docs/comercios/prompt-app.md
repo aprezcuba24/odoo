@@ -1,5 +1,7 @@
 # Adaptar la app a Comercios (`merchant_store`)
 
+> Para precios multi-moneda (catálogo con `currency`, pago `offline` por moneda y pago `gateway` unificado), ver también [`docs/monedas/prompt-app.md`](../monedas/prompt-app.md).
+
 Contrato OpenAPI 3.1 de la API nueva:
 
 - `GET /merchant_store/static/openapi.json` (o `GET /api/merchant_store/openapi.json` con CORS)
@@ -7,15 +9,15 @@ Contrato OpenAPI 3.1 de la API nueva:
 
 ## Autenticación y compañía
 
-- Usa el mismo header `Authorization: Bearer <device_key>` que Tienda Apk (`order_bridge`).
-- Todas las rutas de `/api/merchant_store/` resuelven la compañía desde ese dispositivo. No hace falta `X-Company-Slug`.
+- **Catálogo público** (comerciantes y productos): mismo patrón que `GET /api/order_bridge/products`. El Bearer es opcional. Sin dispositivo, la compañía se resuelve con `X-Company-Slug`, `company_slug`, subdominio (multi-compañía) o la única compañía / `base.main_company` en single-tenant. Con Bearer válido, se usa la compañía del dispositivo (o la del contacto).
+- **Checkout, precios de mensajería, órdenes y compras**: usan el mismo header `Authorization: Bearer <device_key>` que Tienda Apk (`order_bridge`). Ahí la compañía es la del dispositivo.
 - Si Comercios está apagado para esa compañía, las rutas responden `404` (`{"error": "not_found"}`).
 
 ## Comerciantes y catálogo
 
-- Listado de comerciantes activos: `GET /api/merchant_store/merchants` → `{ items, total }` (`id`, `name`, `description`, `logo_url`, `logo_thumbnail_url`).
-- Ficha de un comerciante: `GET /api/merchant_store/merchants/{merchant_id}`.
-- Productos de comerciantes: `GET /api/merchant_store/products` (soporta `limit`, `offset`, `merchant_id`, `search`) y `GET /api/merchant_store/products/{product_id}`.
+- Listado de comerciantes activos: `GET /api/merchant_store/merchants` → `{ items, total }` (`id`, `name`, `description`, `logo_url`, `logo_thumbnail_url`). No requiere autenticación.
+- Ficha de un comerciante: `GET /api/merchant_store/merchants/{merchant_id}`. No requiere autenticación.
+- Productos de comerciantes: `GET /api/merchant_store/products` (soporta `limit`, `offset`, `merchant_id`, `search`) y `GET /api/merchant_store/products/{product_id}`. No requieren autenticación (igual que el catálogo de Tienda Apk).
 - Cada producto trae `merchant_id`. Los `product_id` de Comercios y los de Tienda Apk (`GET /api/order_bridge/products`) pertenecen a catálogos distintos y no se pueden mezclar en el mismo endpoint.
 
 ## Variantes de producto (propios y comercios)

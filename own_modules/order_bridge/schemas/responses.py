@@ -121,9 +121,15 @@ class ProductVariantOut(BaseModel):
 
     id: int
     list_price: float
+    currency: str | None = None
     attribute_value_ids: list[int] = Field(default_factory=list)
     image_url: str | None = None
     image_thumbnail_url: str | None = None
+
+    @field_validator('currency', mode='before')
+    @classmethod
+    def currency_falsy(cls, v: Any) -> str | None:
+        return _odoo_falsy_str(v)
 
 
 class ProductListRow(BaseModel):
@@ -133,6 +139,7 @@ class ProductListRow(BaseModel):
     name: str
     default_code: str | None = None
     list_price: float
+    currency: str | None = None
     uom_name: str | None = None
     barcode: str | None = None
     category: ProductCategoryRow | None = None
@@ -142,7 +149,7 @@ class ProductListRow(BaseModel):
     attributes: list[ProductAttributeOut] = Field(default_factory=list)
     variants: list[ProductVariantOut] = Field(default_factory=list)
 
-    @field_validator('default_code', 'uom_name', 'barcode', mode='before')
+    @field_validator('default_code', 'uom_name', 'barcode', 'currency', mode='before')
     @classmethod
     def char_falsy(cls, v: Any) -> str | None:
         return _odoo_falsy_str(v)
@@ -308,6 +315,14 @@ class OrdersPageResponse(PaginationMeta):
     items: list[SaleOrderSummary]
 
 
+class CheckoutCurrencyResponse(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+    company_currency: str
+    gateway_currency: str
+    factors: dict[str, float]
+
+
 class OrderCreatedResponse(BaseModel):
     model_config = ConfigDict(extra='forbid')
 
@@ -316,6 +331,7 @@ class OrderCreatedResponse(BaseModel):
     order_ref: str | None = None
     state: str
     amount_total: float
+    currency: str | None = None
     promo_code: str | None = None
     discount_amount: float | None = None
     device_validated: bool
@@ -324,7 +340,7 @@ class OrderCreatedResponse(BaseModel):
     effective_date: str | None = None
     store_state: STORE_STATE_VALID
 
-    @field_validator('order_ref', 'promo_code', mode='before')
+    @field_validator('order_ref', 'promo_code', 'currency', mode='before')
     @classmethod
     def order_ref_falsy(cls, v: Any) -> str | None:
         return _odoo_falsy_str(v)

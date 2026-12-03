@@ -64,6 +64,7 @@ def product_to_list_row(product, variants=None):
         id=product.id,
         name=name,
         list_price=float(product.lst_price),
+        currency=product.currency_id.name if product.currency_id else None,
         merchant_id=product.product_tmpl_id.merchant_id.id,
         uom_name=product.uom_id.name if product.uom_id else None,
         image_url=image_url,

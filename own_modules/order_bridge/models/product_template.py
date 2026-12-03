@@ -1,6 +1,6 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from odoo import fields, models
+from odoo import api, fields, models
 
 
 class ProductTemplate(models.Model):
@@ -11,3 +11,34 @@ class ProductTemplate(models.Model):
         help='Si está activo, las variantes de este producto pueden aparecer en el catálogo público de Tienda Apk y pedirse por la API (según empresa y reglas de venta).',
         default=False,
     )
+    price_currency_id = fields.Many2one(
+        'res.currency',
+        string='Moneda del precio',
+        default=lambda self: self._default_price_currency_id(),
+        help='Moneda en la que se expresa el precio de venta en Tienda Apk y Comercios. Si está vacía se usa la moneda de la compañía.',
+    )
+
+    @api.model
+    def _default_price_currency_id(self):
+        return self.env.company.currency_id
+
+    @api.depends('price_currency_id', 'company_id', 'company_id.currency_id')
+    def _compute_currency_id(self):
+        main_company = self.env['res.company']._get_main_company()
+        for template in self:
+            template.currency_id = (
+                template.price_currency_id.id
+                or template.company_id.sudo().currency_id.id
+                or main_company.currency_id.id
+            )
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        Company = self.env['res.company'].sudo()
+        for vals in vals_list:
+            if not vals.get('price_currency_id'):
+                company_id = vals.get('company_id')
+                company = Company.browse(company_id) if company_id else self.env.company
+                if company and company.currency_id:
+                    vals['price_currency_id'] = company.currency_id.id
+        return super().create(vals_list)

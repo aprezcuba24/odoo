@@ -6,7 +6,7 @@ from odoo.http import request
 from odoo.addons.order_bridge.schemas.responses import SimpleErrorResponse
 from odoo.addons.order_bridge.utils.client_version import client_uses_legacy_flat_variants
 from odoo.addons.order_bridge.utils.decorators import (
-    api_device_auth,
+    api_access,
     api_json_response,
     api_validated_query,
 )
@@ -26,11 +26,11 @@ class MerchantStoreProductsController(http.Controller):
         methods=['GET', 'OPTIONS'],
         csrf=False,
     )
-    @api_device_auth
+    @api_access
     @api_merchant_store_enabled
     @api_validated_query(ProductsListQuery)
-    def products(self, api_device=None, q=None, **kwargs):
-        company = api_device.sudo().company_id
+    def products(self, catalog_company=None, q=None, **kwargs):
+        company = catalog_company.sudo()
         domain = list(merchant_store_product_domain(company))
         if q.merchant_id is not None:
             domain.append(('product_tmpl_id.merchant_id', '=', q.merchant_id))
@@ -63,10 +63,10 @@ class MerchantStoreProductsController(http.Controller):
         methods=['GET', 'OPTIONS'],
         csrf=False,
     )
-    @api_device_auth
+    @api_access
     @api_merchant_store_enabled
-    def product_detail(self, product_id, api_device=None, **kwargs):
-        company = api_device.sudo().company_id
+    def product_detail(self, product_id, catalog_company=None, **kwargs):
+        company = catalog_company.sudo()
         domain = merchant_store_product_domain(company)
         Product = request.env['product.product'].sudo().with_company(company)
         product = Product.browse(product_id).exists()

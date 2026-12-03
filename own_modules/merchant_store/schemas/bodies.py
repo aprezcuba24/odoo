@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -32,6 +32,20 @@ class CheckoutCreateBody(BaseModel):
     client_checkout_id: str = Field(..., min_length=1, max_length=64)
     lines: list[CheckoutLineIn] = Field(..., min_length=1)
     order_bridge_order_id: int | None = Field(default=None, gt=0)
+    payment_method: Literal['offline', 'gateway'] = Field(
+        default='offline',
+        description='Modo de pago: offline (sin pasarela, una moneda por llamada) o gateway (conversión a moneda de cobro).',
+    )
+    client_purchase_id: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=64,
+        description='Identificador compartido con el pedido de tienda (obligatorio si payment_method es gateway).',
+    )
+    include_messaging_fee: bool = Field(
+        default=True,
+        description='Si es false, no congela tarifa de mensajería en las subórdenes de este checkout (útil para partes adicionales del mismo comerciante en otra moneda).',
+    )
 
     @field_validator('client_checkout_id')
     @classmethod
@@ -40,3 +54,21 @@ class CheckoutCreateBody(BaseModel):
         if not s:
             raise ValueError('client_checkout_id no puede estar vacío')
         return s
+
+    @field_validator('client_purchase_id')
+    @classmethod
+    def client_purchase_id_not_blank(cls, v: str | None) -> str | None:
+        if v is None:
+            return v
+        s = str(v).strip()
+        if not s:
+            raise ValueError('client_purchase_id no puede estar vacío')
+        return s
+
+    @model_validator(mode='after')
+    def check_gateway_purchase_id(self) -> CheckoutCreateBody:
+        if self.payment_method == 'gateway' and not self.client_purchase_id:
+            raise ValueError(
+                'client_purchase_id es obligatorio cuando payment_method es gateway'
+            )
+        return self

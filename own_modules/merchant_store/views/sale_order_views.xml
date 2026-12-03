@@ -21,8 +21,9 @@
                     decoration-success="order_bridge_store_state == 'delivered'"
                     decoration-danger="order_bridge_store_state == 'canceled'"/>
                 <field name="messaging_fee" readonly="1" optional="show"/>
-                <field name="amount_total" sum="Total"/>
-                <field name="amount_total_with_messaging" sum="Total con mensajería" optional="show"/>
+                <field name="currency_id" string="Moneda" optional="show" readonly="1"/>
+                <field name="amount_total" sum="Total" widget="monetary"/>
+                <field name="amount_total_with_messaging" sum="Total con mensajería" optional="show" widget="monetary"/>
                 <field name="company_id" groups="base.group_multi_company" optional="show"/>
                 <field name="state" column_invisible="True"/>
             </list>
@@ -95,7 +96,7 @@
                             <field name="messaging_fee" readonly="1"/>
                             <field name="company_id" groups="!base.group_multi_company" invisible="1"/>
                             <field name="company_id" groups="base.group_multi_company" readonly="1"/>
-                            <field name="currency_id" invisible="1"/>
+                            <field name="currency_id" string="Moneda" readonly="1"/>
                             <field name="pricelist_id" invisible="1"/>
                         </group>
                     </group>

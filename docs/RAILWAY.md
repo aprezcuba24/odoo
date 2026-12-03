@@ -41,6 +41,11 @@ Environment variables: see [`.env.example`](../.env.example) and the tables belo
 | `SKIP_DB_UPGRADE` | unset | Set `true` only in emergencies |
 | `ODOO_ATTACHMENT_STORAGE` | `db` | Use `s3` with `fs_attachment` for durable files |
 | `ODOO_ADDONS_PATH` | auto in entrypoint | Override only if needed |
+| `SENTRY_DSN` | unset | Project DSN; empty disables Sentry |
+| `SENTRY_ENVIRONMENT` | `RAILWAY_ENVIRONMENT_NAME` or `development` | Use `production` on Railway |
+| `SENTRY_RELEASE` | `RAILWAY_GIT_COMMIT_SHA` | Ties events to the deploy commit |
+| `SENTRY_TRACES_SAMPLE_RATE` | `1.0` | Lower in busy production if needed |
+| `SENTRY_PROFILE_SESSION_SAMPLE_RATE` | `1.0` | Lower in busy production if needed |
 
 ## Deploy flow (single-tenant)
 

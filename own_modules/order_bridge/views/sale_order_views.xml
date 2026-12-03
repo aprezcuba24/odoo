@@ -109,6 +109,7 @@
                     <div invisible="order_bridge_origin != 'admin'" colspan="2" class="text-muted">
                         Pedido creado por el administrador.
                     </div>
+                    <field name="currency_id" string="Moneda" readonly="1"/>
                     <field
                         name="order_bridge_messenger_id"
                         options="{'no_create': True}"
@@ -249,6 +250,12 @@
             </xpath>
             <xpath expr="//field[@name='invoice_status']" position="attributes">
                 <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//field[@name='currency_id']" position="attributes">
+                <attribute name="column_invisible">False</attribute>
+                <attribute name="optional">show</attribute>
+                <attribute name="string">Moneda</attribute>
+                <attribute name="readonly">1</attribute>
             </xpath>
             <xpath expr="//list" position="inside">
                 <field name="order_bridge_origin" string="Origen"/>

@@ -95,6 +95,10 @@ class MerchantStoreCheckoutsController(http.Controller):
                     checkout_id,
                     lines,
                     order_bridge_order=linked,
+                    payment_method=body.payment_method,
+                    client_purchase_id=body.client_purchase_id,
+                    include_messaging_fee=body.include_messaging_fee,
+                    device=device,
                 )
         except (UserError, ValidationError) as e:
             return api_json_response(

@@ -7,6 +7,12 @@
 #   $ gunicorn odoo-wsgi:application --pythonpath . -c gunicorn.conf.py
 
 import os
+
+from sentry_odoo import init_sentry, wrap_wsgi_app
+
+# Initialize Sentry before importing Odoo so early failures are captured.
+init_sentry()
+
 from odoo.tools import config as conf
 
 # ----------------------------------------------------------
@@ -128,4 +134,5 @@ class WebSocketMiddleware:
 # El handler personalizado de Gunicorn (gunicorn_gevent_handler.py) debería
 # añadir el socket al environ, pero el middleware actúa como respaldo
 # Con preload_app=False, cada worker importa este módulo e inicializa su propia instancia
-application = WebSocketMiddleware(root)
+# SentryWsgiMiddleware must sit outside WebSocketMiddleware so HTTP requests open a span.
+application = wrap_wsgi_app(WebSocketMiddleware(root))

@@ -11,6 +11,9 @@
                     <label for="order_bridge_visible"/>
                 </span>
             </xpath>
+            <xpath expr="//div[@name='list_price_uom']" position="after">
+                <field name="price_currency_id" options="{'no_create': True}"/>
+            </xpath>
             <xpath expr="//notebook" position="inside">
                 <page string="Tienda Apk" name="order_bridge_store_tab" groups="sales_team.group_sale_salesman">
                     <separator string="Enlaces en la tienda"/>

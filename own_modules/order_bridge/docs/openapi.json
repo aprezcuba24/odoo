@@ -232,6 +232,33 @@
         "title": "CategoriesListResponse",
         "type": "object"
       },
+      "CheckoutCurrencyResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "company_currency": {
+            "title": "Company Currency",
+            "type": "string"
+          },
+          "factors": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Factors",
+            "type": "object"
+          },
+          "gateway_currency": {
+            "title": "Gateway Currency",
+            "type": "string"
+          }
+        },
+        "required": [
+          "company_currency",
+          "gateway_currency",
+          "factors"
+        ],
+        "title": "CheckoutCurrencyResponse",
+        "type": "object"
+      },
       "ConfigurationErrorResponse": {
         "additionalProperties": false,
         "properties": {
@@ -516,6 +543,21 @@
             "description": "Clave de idempotencia generada por la app (p. ej. UUID v4). Reutilizar el mismo valor en reintentos del mismo checkout.",
             "title": "Client Order Id"
           },
+          "client_purchase_id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Identificador compartido entre pedido de tienda y sub\u00f3rdenes de comercios (obligatorio si payment_method es gateway).",
+            "title": "Client Purchase Id"
+          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/OrderLineIn"
@@ -523,6 +565,16 @@
             "minItems": 1,
             "title": "Lines",
             "type": "array"
+          },
+          "payment_method": {
+            "default": "offline",
+            "description": "Modo de pago: offline (sin pasarela, una moneda por llamada) o gateway (conversi\u00f3n a moneda de cobro).",
+            "enum": [
+              "offline",
+              "gateway"
+            ],
+            "title": "Payment Method",
+            "type": "string"
           },
           "promo_code": {
             "anyOf": [
@@ -552,6 +604,18 @@
           "amount_total": {
             "title": "Amount Total",
             "type": "number"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Currency"
           },
           "delivery_address": {
             "anyOf": [
@@ -862,6 +926,18 @@
             ],
             "default": null
           },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Currency"
+          },
           "default_code": {
             "anyOf": [
               {
@@ -988,6 +1064,18 @@
             ],
             "default": null
           },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Currency"
+          },
           "default_code": {
             "anyOf": [
               {
@@ -1078,6 +1166,18 @@
             },
             "title": "Attribute Value Ids",
             "type": "array"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Currency"
           },
           "id": {
             "title": "Id",
@@ -2040,6 +2140,39 @@
           }
         },
         "summary": "Categor\u00edas de producto del cat\u00e1logo"
+      }
+    },
+    "/api/order_bridge/checkout-currency": {
+      "get": {
+        "operationId": "order_bridge_checkout_currency",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutCurrencyResponse"
+                }
+              }
+            },
+            "description": "Respuesta correcta"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorResponse"
+                }
+              }
+            },
+            "description": "Clave de dispositivo no v\u00e1lida o ausente"
+          }
+        },
+        "security": [
+          {
+            "deviceBearer": []
+          }
+        ],
+        "summary": "Moneda de cobro en pasarela y factores de conversi\u00f3n"
       }
     },
     "/api/order_bridge/municipalities": {

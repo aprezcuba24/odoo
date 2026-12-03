@@ -326,6 +326,17 @@ def build_spec(pkg_name: str) -> dict[str, Any]:
                 },
             },
         },
+        '/api/order_bridge/checkout-currency': {
+            'get': {
+                'summary': 'Moneda de cobro en pasarela y factores de conversión',
+                'operationId': 'order_bridge_checkout_currency',
+                'security': [{'deviceBearer': []}],
+                'responses': {
+                    '200': _ok('CheckoutCurrencyResponse'),
+                    **unauthorized,
+                },
+            },
+        },
         '/api/order_bridge/orders': {
             'get': {
                 'summary': 'Listar pedidos del contacto del dispositivo',

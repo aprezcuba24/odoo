@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
 
+from sentry_odoo import init_sentry
+
+init_sentry()
+
 import odoo.cli
 
 if __name__ == "__main__":
