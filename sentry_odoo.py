@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+from urllib.parse import urlparse
 
 _logger = logging.getLogger(__name__)
 _initialized = False
@@ -26,6 +27,38 @@ def _gevent_socket_patched():
     except ImportError:
         return False
     return bool(is_module_patched('socket'))
+
+
+def _exception_type_names(event, hint):
+    """Yield exception class names from a Sentry event / capture hint."""
+    exc_info = (hint or {}).get('exc_info')
+    if exc_info and exc_info[0] is not None:
+        yield exc_info[0].__name__
+        yield getattr(exc_info[0], '__qualname__', '')
+    for item in ((event or {}).get('exception') or {}).get('values') or ():
+        name = item.get('type')
+        if name:
+            yield name
+
+
+def _request_path(event):
+    url = ((event or {}).get('request') or {}).get('url') or ''
+    if not url:
+        return ''
+    return urlparse(url).path.rstrip('/') or '/'
+
+
+def before_send_drop_websocket_greenlet_exit(event, hint):
+    """Drop GreenletExit from the bus WebSocket greenlet (expected on worker recycle).
+
+    gevent kills long-lived /websocket greenlets with GreenletExit (a BaseException).
+    That is a clean connection teardown, not an application failure.
+    """
+    if 'GreenletExit' not in set(_exception_type_names(event, hint)):
+        return event
+    if _request_path(event) != '/websocket':
+        return event
+    return None
 
 
 def init_sentry():
@@ -76,6 +109,7 @@ def init_sentry():
         environment=environment,
         release=release,
         integrations=integrations,
+        before_send=before_send_drop_websocket_greenlet_exit,
     )
     _initialized = True
     _logger.info(
