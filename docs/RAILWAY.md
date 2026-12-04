@@ -38,6 +38,8 @@ Environment variables: see [`.env.example`](../.env.example) and the tables belo
 | Variable | Default | Notes |
 |----------|---------|-------|
 | `GUNICORN_WORKERS` | `2` | Use `1` on small plans to avoid OOM |
+| `GEVENT_THREAD_STACK_SIZE` | `1048576` | Native thread stack (bytes) for gevent hub pool; lower than CPython’s 8MB default so S3 DNS threads fit on small plans |
+| `GEVENT_THREADPOOL_SIZE` | `4` | Max hub native threads (DNS / blocking). Cap avoids `can't start new thread` under concurrent `/web/image` S3 loads |
 | `SKIP_DB_UPGRADE` | unset | Set `true` only in emergencies |
 | `ODOO_ATTACHMENT_STORAGE` | `db` | Use `s3` with `fs_attachment` for durable files |
 | `ODOO_ADDONS_PATH` | auto in entrypoint | Override only if needed |

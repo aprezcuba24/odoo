@@ -18,6 +18,7 @@ docutils==0.20.1 ; python_version >= '3.11'
 fsspec>=2025.3.0  # OCA fs_storage + fs_attachment (filesystem backends)
 python-slugify>=8.0.0  # OCA fs_attachment (external_dependencies: python_slugify)
 s3fs>=2024.6.0  # registers protocol "s3" in fs_storage dropdown (needs restart)
+aiodns>=3.2.0  # aiohttp AsyncResolver — avoids gevent hub threads for S3 DNS
 packaging>=23.0  # Odoo parses external_dependencies (e.g. fsspec>=...) via packaging.requirements
 firebase-admin>=6.5.0  # FCM (order_bridge push notifications)
 stripe>=17.0.0,<18  # payment_gateway Stripe PaymentIntent / webhook (API 2026-10-28.endive)

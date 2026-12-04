@@ -99,9 +99,47 @@ def pre_fork(server, worker):
     """Hook llamado antes de hacer fork del worker"""
     pass
 
+def _env_int(name, default):
+    raw = os.getenv(name)
+    if raw is None or not str(raw).strip():
+        return default
+    try:
+        return int(raw)
+    except ValueError:
+        return default
+
+
+def configure_gevent_native_thread_limits(
+    stack_size=None,
+    threadpool_size=None,
+):
+    """Cap native-thread cost for gevent hub DNS / blocking work.
+
+    Must run in post_fork, before the hub threadpool is created. aiohttp's
+    ThreadedResolver (and other getaddrinfo paths) use real OS threads via the
+    hub pool; on small PaaS plans that exhausts pthread_create and surfaces as
+    ``can't start new thread`` during s3fs/aiobotocore requests.
+    """
+    import _thread
+
+    from gevent.hub import Hub
+
+    if stack_size is None:
+        stack_size = _env_int('GEVENT_THREAD_STACK_SIZE', 1048576)
+    if threadpool_size is None:
+        threadpool_size = _env_int('GEVENT_THREADPOOL_SIZE', 4)
+
+    if stack_size > 0:
+        _thread.stack_size(stack_size)
+    if threadpool_size > 0:
+        Hub.threadpool_size = threadpool_size
+    return stack_size, threadpool_size
+
+
 def post_fork(server, worker):
     """Hook llamado después de hacer fork del worker"""
-    pass
+    configure_gevent_native_thread_limits()
+
 
 def _patch_fsspec_sync_for_gevent():
     """fsspec/gevent: drop sync()'s false-positive running-loop check.
@@ -144,10 +182,20 @@ def _patch_fsspec_sync_for_gevent():
     _asyn.sync = sync_no_running_loop_check
 
 
+def force_aiohttp_async_resolver():
+    """Prefer aiohttp AsyncResolver so S3 DNS does not use hub native threads."""
+    import aiohttp.resolver as aiohttp_resolver
+
+    aiohttp_resolver.DefaultResolver = aiohttp_resolver.AsyncResolver
+    return aiohttp_resolver.DefaultResolver
+
+
 def post_worker_init(worker):
     """Hook llamado después de que el worker inicializa la aplicación"""
     if issubclass(worker.__class__, __import__("gunicorn.workers.ggevent", fromlist=["GeventWorker"]).GeventWorker):
         _patch_fsspec_sync_for_gevent()
+        force_aiohttp_async_resolver()
+
 
 def worker_abort(worker):
     """Hook llamado cuando un worker recibe SIGABRT"""
