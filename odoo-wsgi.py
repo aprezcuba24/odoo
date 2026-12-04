@@ -92,6 +92,12 @@ _logger = logging.getLogger(__name__)
 # See setup/odoo-wsgi.example.py — this is not automatic under Gunicorn.
 root.initialize()
 
+# gevent kills long-lived /websocket greenlets with GreenletExit; close the
+# socket cleanly instead of leaving the connection half-open for Sentry.
+from websocket_greenlet_exit import patch_websocket_serve_forever
+
+patch_websocket_serve_forever()
+
 _logger.info(
     'odoo-wsgi ready: db_name=%r proxy_mode=%s server_wide_modules=%s',
     conf.get('db_name') or '',
