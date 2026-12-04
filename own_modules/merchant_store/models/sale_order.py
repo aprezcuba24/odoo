@@ -327,6 +327,7 @@ class SaleOrder(models.Model):
         client_purchase_id=None,
         include_messaging_fee=True,
         device=None,
+        digital_payment=False,
     ):
         """Split merchant lines into one draft suborder per merchant (idempotent).
 
@@ -383,6 +384,7 @@ class SaleOrder(models.Model):
                 'pricelist_id': pricelist.id,
                 'client_checkout_id': checkout_id,
                 'order_bridge_payment_mode': payment_method,
+                'order_bridge_digital_payment': bool(digital_payment),
                 'order_line': [
                     Command.create({
                         'product_id': product.id,

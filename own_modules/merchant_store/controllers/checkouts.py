@@ -99,6 +99,7 @@ class MerchantStoreCheckoutsController(http.Controller):
                     client_purchase_id=body.client_purchase_id,
                     include_messaging_fee=body.include_messaging_fee,
                     device=device,
+                    digital_payment=body.digital_payment,
                 )
         except (UserError, ValidationError) as e:
             return api_json_response(

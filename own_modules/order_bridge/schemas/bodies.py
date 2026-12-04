@@ -158,6 +158,13 @@ class OrderCreateBody(BaseModel):
         max_length=64,
         description='Identificador compartido entre pedido de tienda y subórdenes de comercios (obligatorio si payment_method es gateway).',
     )
+    digital_payment: bool = Field(
+        default=False,
+        description=(
+            'Si es true, el cliente pagará por una vía digital de forma manual '
+            '(sin pasarela). Si se omite, se asume false.'
+        ),
+    )
 
     @field_validator('promo_code', 'client_purchase_id')
     @classmethod
@@ -178,6 +185,13 @@ class OrderCreateBody(BaseModel):
         if not s:
             raise ValueError('client_order_id no puede estar vacío')
         return s
+
+    @field_validator('digital_payment', mode='before')
+    @classmethod
+    def digital_payment_null_as_false(cls, v: Any) -> bool:
+        if v is None:
+            return False
+        return v
 
     @model_validator(mode='after')
     def check_stock(self, info: ValidationInfo) -> OrderCreateBody:

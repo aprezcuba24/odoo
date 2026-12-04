@@ -493,6 +493,65 @@ class TestOrderBridgeApi(HttpCase):
         self.assertEqual(products[0].get('product_id'), product.id)
         self.assertEqual(products[0].get('available_qty'), 0.0)
 
+    def test_orders_post_digital_payment_optional_default_false(self):
+        key = str(uuid.uuid4())
+        self.url_open(
+            '/api/order_bridge/register',
+            data=json.dumps({'phone': '60011235', 'device_key': key}),
+            headers={'Content-Type': 'application/json'},
+            timeout=60,
+        )
+        tmpl = self.env['product.template'].create({
+            'name': 'Digital payment omit OB test',
+            'sale_ok': True,
+            'order_bridge_visible': True,
+            'list_price': 5.0,
+        })
+        product = tmpl.product_variant_id
+        auth = {'Authorization': f'Bearer {key}', 'Content-Type': 'application/json'}
+        omit = self.url_open(
+            '/api/order_bridge/orders',
+            data=json.dumps({'lines': [{'product_id': product.id, 'qty': 1}]}),
+            headers=auth,
+            method='POST',
+            timeout=60,
+        )
+        self.assertEqual(omit.status_code, 200, omit.text)
+        omit_body = json.loads(omit.text)
+        self.assertFalse(omit_body.get('digital_payment'))
+        omit_order = self.env['sale.order'].browse(omit_body['id'])
+        self.assertFalse(omit_order.order_bridge_digital_payment)
+
+        flagged = self.url_open(
+            '/api/order_bridge/orders',
+            data=json.dumps({
+                'lines': [{'product_id': product.id, 'qty': 1}],
+                'digital_payment': True,
+            }),
+            headers=auth,
+            method='POST',
+            timeout=60,
+        )
+        self.assertEqual(flagged.status_code, 200, flagged.text)
+        flagged_body = json.loads(flagged.text)
+        self.assertTrue(flagged_body.get('digital_payment'))
+        flagged_order = self.env['sale.order'].browse(flagged_body['id'])
+        self.assertTrue(flagged_order.order_bridge_digital_payment)
+
+        null_res = self.url_open(
+            '/api/order_bridge/orders',
+            data=json.dumps({
+                'lines': [{'product_id': product.id, 'qty': 1}],
+                'digital_payment': None,
+            }),
+            headers=auth,
+            method='POST',
+            timeout=60,
+        )
+        self.assertEqual(null_res.status_code, 200, null_res.text)
+        null_body = json.loads(null_res.text)
+        self.assertFalse(null_body.get('digital_payment'))
+
     def test_orders_post_idempotent_with_client_order_id(self):
         key = str(uuid.uuid4())
         client_order_id = str(uuid.uuid4())

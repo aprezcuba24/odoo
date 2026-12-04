@@ -558,6 +558,12 @@
             "description": "Identificador compartido entre pedido de tienda y sub\u00f3rdenes de comercios (obligatorio si payment_method es gateway).",
             "title": "Client Purchase Id"
           },
+          "digital_payment": {
+            "default": false,
+            "description": "Si es true, el cliente pagar\u00e1 por una v\u00eda digital de forma manual (sin pasarela). Si se omite, se asume false.",
+            "title": "Digital Payment",
+            "type": "boolean"
+          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/OrderLineIn"
@@ -648,6 +654,11 @@
           },
           "device_validated": {
             "title": "Device Validated",
+            "type": "boolean"
+          },
+          "digital_payment": {
+            "default": false,
+            "title": "Digital Payment",
             "type": "boolean"
           },
           "discount_amount": {
@@ -1635,6 +1646,11 @@
             "title": "Device Validated",
             "type": "boolean"
           },
+          "digital_payment": {
+            "default": false,
+            "title": "Digital Payment",
+            "type": "boolean"
+          },
           "discount_amount": {
             "anyOf": [
               {
@@ -1861,6 +1877,11 @@
           },
           "device_validated": {
             "title": "Device Validated",
+            "type": "boolean"
+          },
+          "digital_payment": {
+            "default": false,
+            "title": "Digital Payment",
             "type": "boolean"
           },
           "discount_amount": {

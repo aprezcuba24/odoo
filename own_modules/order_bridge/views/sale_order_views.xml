@@ -198,6 +198,7 @@
                                 name="order_bridge_payment_pending"
                                 readonly="order_bridge_store_state == 'canceled'"
                             />
+                            <field name="order_bridge_digital_payment" readonly="1"/>
                             <field name="amount_total" string="Total del pedido" readonly="1"/>
                             <field name="order_bridge_amount_paid" readonly="1"/>
                             <field name="order_bridge_amount_due" readonly="1"/>
@@ -259,6 +260,12 @@
             </xpath>
             <xpath expr="//list" position="inside">
                 <field name="order_bridge_origin" string="Origen"/>
+                <field
+                    name="order_bridge_digital_payment"
+                    string="Pago digital"
+                    widget="boolean"
+                    optional="show"
+                />
                 <field name="order_bridge_messenger_id"/>
                 <field
                     name="order_bridge_unread_messenger_note"

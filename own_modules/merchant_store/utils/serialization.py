@@ -127,6 +127,7 @@ def sale_order_to_summary(order):
         messaging_fee=float(order.messaging_fee or 0.0),
         currency=order.currency_id.name if order.currency_id else None,
         delivery_address=delivery_address_from_record(order.order_bridge_snapshot_address_id),
+        digital_payment=bool(order.order_bridge_digital_payment),
     )
 
 

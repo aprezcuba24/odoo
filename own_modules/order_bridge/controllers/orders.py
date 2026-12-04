@@ -94,6 +94,7 @@ class OrdersController(http.Controller):
             'order_bridge_origin': 'app',
             'order_bridge_device_id': device.id,
             'order_bridge_payment_mode': body.payment_method,
+            'order_bridge_digital_payment': bool(body.digital_payment),
             'order_line': line_cmds,
         }
         if body.client_order_id:

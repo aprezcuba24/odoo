@@ -429,6 +429,7 @@ def sale_order_to_summary(order):
         delivery_status=delivery_status,
         effective_date=effective_date,
         store_state=order.order_bridge_store_state,
+        digital_payment=bool(order.order_bridge_digital_payment),
     )
 
 
@@ -458,6 +459,7 @@ def sale_order_to_created_response(order):
         delivery_status=delivery_status,
         effective_date=effective_date,
         store_state=order.order_bridge_store_state or 'reviewing',
+        digital_payment=bool(order.order_bridge_digital_payment),
     )
 
 

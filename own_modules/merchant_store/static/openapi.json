@@ -25,6 +25,12 @@
             "description": "Identificador compartido con el pedido de tienda (obligatorio si payment_method es gateway).",
             "title": "Client Purchase Id"
           },
+          "digital_payment": {
+            "default": false,
+            "description": "Si es true, el cliente pagar\u00e1 por una v\u00eda digital de forma manual (sin pasarela). Si se omite, se asume false. Se aplica a todas las sub\u00f3rdenes de este checkout.",
+            "title": "Digital Payment",
+            "type": "boolean"
+          },
           "include_messaging_fee": {
             "default": true,
             "description": "Si es false, no congela tarifa de mensajer\u00eda en las sub\u00f3rdenes de este checkout (\u00fatil para partes adicionales del mismo comerciante en otra moneda).",
@@ -335,6 +341,11 @@
             ],
             "default": null
           },
+          "digital_payment": {
+            "default": false,
+            "title": "Digital Payment",
+            "type": "boolean"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -515,6 +526,11 @@
               }
             ],
             "default": null
+          },
+          "digital_payment": {
+            "default": false,
+            "title": "Digital Payment",
+            "type": "boolean"
           },
           "id": {
             "title": "Id",
@@ -1175,6 +1191,11 @@
           },
           "device_validated": {
             "title": "Device Validated",
+            "type": "boolean"
+          },
+          "digital_payment": {
+            "default": false,
+            "title": "Digital Payment",
             "type": "boolean"
           },
           "discount_amount": {
