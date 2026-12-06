@@ -228,3 +228,17 @@ class TestMerchantStoreMerchant(TransactionCase):
             attachment_res_id=own_tmpl.id,
         )._get_fs_path(obhooks.MEDIA_FS_STORAGE_CODE, sample)
         self.assertFalse(own_path.startswith('merchants/'))
+
+    def test_merchant_form_exposes_active_toggle(self):
+        form = self.env.ref('merchant_store.view_merchant_store_merchant_form')
+        arch = form.arch_db or ''
+        self.assertIn('name="active"', arch)
+        self.assertIn('boolean_toggle', arch)
+        self.assertIn('Deshabilitado', arch)
+
+        action = self.env.ref('merchant_store.action_merchant_store_merchant')
+        search_view = self.env.ref('merchant_store.view_merchant_store_merchant_search')
+        self.assertEqual(action.search_view_id, search_view)
+        search_arch = search_view.arch_db or ''
+        self.assertIn('name="inactive"', search_arch)
+        self.assertIn("('active', '=', False)", search_arch)

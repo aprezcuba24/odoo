@@ -141,6 +141,19 @@ class SaleOrder(models.Model):
         ):
             vals['company_id'] = companies.id
 
+    @api.constrains('merchant_id')
+    def _merchant_store_check_merchant_active(self):
+        """Block new/changed merchant on inactive merchants; keep existing orders writable."""
+        for order in self.with_context(active_test=False):
+            merchant = order.merchant_id
+            if merchant and not merchant.active:
+                raise ValidationError(
+                    _(
+                        'El comerciante %(merchant)s no está activo.',
+                        merchant=merchant.display_name,
+                    )
+                )
+
     @api.constrains('merchant_id', 'client_checkout_id', 'order_bridge_order_id')
     def _merchant_store_check_checkout_fields(self):
         for order in self:
@@ -480,7 +493,7 @@ class SaleOrderLine(models.Model):
 
     @api.constrains('order_id', 'product_id')
     def _merchant_store_check_line_merchant(self):
-        for line in self:
+        for line in self.with_context(active_test=False):
             if line.display_type or not line.product_id:
                 continue
             order_merchant = line.order_id.merchant_id
@@ -501,6 +514,13 @@ class SaleOrderLine(models.Model):
                         'El producto %(product)s pertenece al comerciante %(merchant)s '
                         'y no puede entrar en un pedido sin comerciante.',
                         product=line.product_id.display_name,
+                        merchant=product_merchant.display_name,
+                    )
+                )
+            if product_merchant and not product_merchant.active:
+                raise ValidationError(
+                    _(
+                        'El comerciante %(merchant)s no está activo.',
                         merchant=product_merchant.display_name,
                     )
                 )
