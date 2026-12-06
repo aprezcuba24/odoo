@@ -396,6 +396,23 @@ class TestMerchantStoreOrder(TransactionCase):
         order.action_order_bridge_negotiate()
         mock_schedule.assert_called_once_with(order)
 
+    def test_format_store_state_push_uses_merchant_route(self):
+        from odoo.addons.order_bridge.utils.push_order_message import format_store_state_push
+
+        order = self._create_suborder(
+            self.merchant_a, self.partner_a, self.merchant_product_a,
+        )
+        order.write({'order_bridge_store_state': 'negotiating'})
+        _title, _body, data = format_store_state_push(order)
+        self.assertEqual(
+            data,
+            {
+                'type': 'order_status',
+                'order_id': str(order.id),
+                'route': '/merchants/orders/%s' % order.id,
+            },
+        )
+
     @patch('odoo.addons.merchant_store.models.sale_order._schedule_store_state_push')
     def test_write_without_store_state_change_does_not_schedule_push(self, mock_schedule):
         order = self._create_suborder(
