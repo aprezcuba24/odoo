@@ -104,6 +104,19 @@ class TestMerchantStoreTelegramNotification(TransactionCase):
         self.assertIn('*Total de este comercio:*', text)
         self.assertIn('*Envío:*', text)
         self.assertIn('*Monto total:*', text)
+        self.assertNotIn('💳 *PAGO DIGITAL*', text)
+
+    def test_format_merchant_message_with_digital_payment(self):
+        orders = self.env['sale.order'].merchant_store_checkout(
+            self.company,
+            self.partner,
+            'tg-checkout-digital-payment',
+            [{'product_id': self.product_a.product_variant_id.id, 'qty': 1}],
+            digital_payment=True,
+        )
+        self.assertEqual(len(orders), 1)
+        text = format_merchant_order_created_message(orders[0])
+        self.assertIn('💳 *PAGO DIGITAL*', text)
 
     def test_format_merchant_message_includes_shipping_and_grand_total(self):
         nbh = self.partner.order_bridge_partner_address_ids[:1].neighborhood_id

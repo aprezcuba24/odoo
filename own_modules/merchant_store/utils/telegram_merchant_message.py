@@ -40,6 +40,10 @@ def format_merchant_order_created_message(order) -> str:
         linked_ref = escape_markdown(order.order_bridge_order_id.name or '')
         linked_line = f'*Pedido de la tienda:* {linked_ref}\n'
 
+    digital_payment_block = ''
+    if order.order_bridge_digital_payment:
+        digital_payment_block = '\n💳 *PAGO DIGITAL*\n'
+
     return (
         '*🏪 Compra en comercio*\n'
         '\n'
@@ -50,6 +54,7 @@ def format_merchant_order_created_message(order) -> str:
         f'*Teléfono:* {phone}\n'
         f'*Dirección:* {address}\n'
         f'*Moneda:* {currency}\n'
+        f'{digital_payment_block}'
         '\n'
         '*Productos de este comercio*\n'
         f'{products_block}\n'

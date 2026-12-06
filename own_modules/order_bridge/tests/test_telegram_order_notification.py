@@ -82,6 +82,13 @@ class TestOrderBridgeTelegramOrderNotification(TransactionCase):
         self.assertIn(r'Aceite \*especial\*', text)
         self.assertIn('*Total:*', text)
         self.assertNotIn('*Cupón de descuento:*', text)
+        self.assertNotIn('💳 *PAGO DIGITAL*', text)
+
+    @patch('odoo.addons.order_bridge.listeners.order_created_listener.send_message')
+    def test_format_order_created_message_with_digital_payment(self, _mock_send):
+        order = self._create_order_with_snapshot(order_bridge_digital_payment=True)
+        text = format_order_created_message(order)
+        self.assertIn('💳 *PAGO DIGITAL*', text)
 
     @patch('odoo.addons.order_bridge.listeners.order_created_listener.send_message')
     def test_format_order_created_message_excludes_description_sale(self, _mock_send):
