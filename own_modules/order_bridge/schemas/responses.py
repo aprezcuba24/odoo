@@ -270,6 +270,7 @@ class SaleOrderSummary(BaseModel):
     delivery_status: DeliveryStatusLiteral | None = None
     effective_date: str | None = None
     store_state: STORE_STATE_VALID
+    digital_payment: bool = False
 
     @field_validator('order_ref', 'currency', 'promo_code', mode='before')
     @classmethod
@@ -339,6 +340,7 @@ class OrderCreatedResponse(BaseModel):
     delivery_status: DeliveryStatusLiteral | None = None
     effective_date: str | None = None
     store_state: STORE_STATE_VALID
+    digital_payment: bool = False
 
     @field_validator('order_ref', 'promo_code', 'currency', mode='before')
     @classmethod

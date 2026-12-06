@@ -90,6 +90,15 @@ class SaleOrder(models.Model):
         default='offline',
         copy=False,
     )
+    order_bridge_digital_payment = fields.Boolean(
+        string='Pago digital',
+        default=False,
+        copy=False,
+        help=(
+            'El cliente pagará por una vía digital (transferencia u otro medio '
+            'electrónico) de forma manual, sin pasarela.'
+        ),
+    )
     order_bridge_purchase_id = fields.Char(
         string='Id. compra cliente',
         copy=False,

@@ -309,6 +309,7 @@ class TestMerchantStoreApi(HttpCase):
             self.assertEqual(order['store_state'], 'reviewing')
             self.assertEqual(order['state'], 'draft')
             self.assertTrue(order['merchant_id'])
+            self.assertFalse(order['digital_payment'])
 
         res2 = self.url_open(
             '/api/merchant_store/checkouts',
@@ -381,6 +382,32 @@ class TestMerchantStoreApi(HttpCase):
         # Buying A's products from B fails with 400.
         self.assertEqual(stolen.status_code, 400, stolen.text)
         self.assertTrue(device_a)
+
+    def test_checkout_digital_payment_marks_all_orders(self):
+        key_a, _device_a = self._register_device(self.company_a)
+        auth = self._auth_headers(key_a, content_type=True)
+        payload = {
+            'client_checkout_id': str(uuid.uuid4()),
+            'digital_payment': True,
+            'lines': [
+                {'product_id': self.product_a.product_variant_id.id, 'qty': 1},
+                {'product_id': self.product_a2.product_variant_id.id, 'qty': 1},
+            ],
+        }
+        res = self.url_open(
+            '/api/merchant_store/checkouts',
+            data=json.dumps(payload),
+            headers=auth,
+            timeout=60,
+        )
+        self.assertEqual(res.status_code, 200, res.text)
+        data = json.loads(res.text)
+        self.assertEqual(len(data['orders']), 2)
+        for order in data['orders']:
+            self.assertTrue(order['digital_payment'])
+        Order = self.env['sale.order'].sudo()
+        created = Order.browse([o['id'] for o in data['orders']])
+        self.assertTrue(all(created.mapped('order_bridge_digital_payment')))
 
     def test_orders_detail_and_archived_merchant_still_listed(self):
         key_a, device_a = self._register_device(self.company_a)

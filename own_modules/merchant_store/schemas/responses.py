@@ -152,6 +152,7 @@ class MerchantOrderSummary(BaseModel):
     messaging_fee: float = 0.0
     currency: str | None = None
     delivery_address: DeliveryAddressOut | None = None
+    digital_payment: bool = False
 
     @field_validator('client_checkout_id', 'currency', mode='before')
     @classmethod

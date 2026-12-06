@@ -63,13 +63,20 @@ class TestMerchantStoreCheckout(TransactionCase):
             'order_bridge_visible': True,
         })
 
-    def _checkout(self, lines, checkout_id='checkout-1', order_bridge_order=None):
+    def _checkout(
+        self,
+        lines,
+        checkout_id='checkout-1',
+        order_bridge_order=None,
+        digital_payment=False,
+    ):
         return self.env['sale.order'].merchant_store_checkout(
             self.company_a,
             self.partner_a,
             checkout_id,
             lines,
             order_bridge_order=order_bridge_order,
+            digital_payment=digital_payment,
         )
 
     def _apk_order(self, company=None, origin='app'):
@@ -95,6 +102,7 @@ class TestMerchantStoreCheckout(TransactionCase):
         self.assertFalse(any(orders.mapped('order_bridge_origin')))
         self.assertEqual(set(orders.mapped('state')), {'draft'})
         self.assertEqual(set(orders.mapped('order_bridge_store_state')), {'reviewing'})
+        self.assertFalse(any(orders.mapped('order_bridge_digital_payment')))
         self.assertEqual(
             set(orders.mapped('merchant_id')),
             {self.merchant_a, self.merchant_a2},
@@ -109,6 +117,18 @@ class TestMerchantStoreCheckout(TransactionCase):
             by_merchant[self.merchant_a2].order_line.product_id,
             self.merchant_product_a2.product_variant_id,
         )
+
+    def test_checkout_digital_payment_marks_all_suborders(self):
+        orders = self._checkout(
+            [
+                {'product_id': self.merchant_product_a.product_variant_id.id, 'qty': 1},
+                {'product_id': self.merchant_product_a2.product_variant_id.id, 'qty': 1},
+            ],
+            checkout_id='checkout-digital',
+            digital_payment=True,
+        )
+        self.assertEqual(len(orders), 2)
+        self.assertTrue(all(orders.mapped('order_bridge_digital_payment')))
 
     def test_checkout_idempotent(self):
         first = self._checkout([

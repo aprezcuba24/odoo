@@ -46,6 +46,14 @@ class CheckoutCreateBody(BaseModel):
         default=True,
         description='Si es false, no congela tarifa de mensajería en las subórdenes de este checkout (útil para partes adicionales del mismo comerciante en otra moneda).',
     )
+    digital_payment: bool = Field(
+        default=False,
+        description=(
+            'Si es true, el cliente pagará por una vía digital de forma manual '
+            '(sin pasarela). Si se omite, se asume false. Se aplica a todas las '
+            'subórdenes de este checkout.'
+        ),
+    )
 
     @field_validator('client_checkout_id')
     @classmethod
@@ -64,6 +72,13 @@ class CheckoutCreateBody(BaseModel):
         if not s:
             raise ValueError('client_purchase_id no puede estar vacío')
         return s
+
+    @field_validator('digital_payment', mode='before')
+    @classmethod
+    def digital_payment_null_as_false(cls, v: Any) -> bool:
+        if v is None:
+            return False
+        return v
 
     @model_validator(mode='after')
     def check_gateway_purchase_id(self) -> CheckoutCreateBody:
