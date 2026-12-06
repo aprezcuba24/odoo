@@ -16,9 +16,13 @@ def format_store_state_push(order) -> tuple[str, str, dict[str, str]]:
     )
     title = _('Tu pedido %s') % (order.name or '')
     body = _('Estado actualizado: %s') % store_state_label
+    if getattr(order, 'merchant_id', False):
+        route = '/merchants/orders/%s' % order.id
+    else:
+        route = '/orders/%s' % order.id
     data = {
         'type': 'order_status',
         'order_id': str(order.id),
-        'route': '/orders/%s' % order.id,
+        'route': route,
     }
     return title, body, data

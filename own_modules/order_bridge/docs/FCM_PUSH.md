@@ -55,9 +55,9 @@ Cada envío incluye siempre el bloque **notification** (`title` / `body`) para q
 
 La única clave de navegación que interpreta odoo-shop al pulsar la notificación es **`route`**: una ruta interna de la SPA con barra inicial (p. ej. `/orders/42`, `/123`, `/orders`, `/cart`). Sin `route` (o con una ruta que la APK rechaza) el tap solo trae la app al frente; no hay fallback a `type` / `order_id`.
 
-Rutas que la APK acepta: `/`, `/cart`, `/checkout`, `/wizard`, `/account`, `/account/address`, `/account/about`, `/edit-profile`, `/orders`, `/orders/<id entero>`, `/<id entero>` (producto), `/product/<id entero>`.
+Rutas que la APK acepta: `/`, `/cart`, `/checkout`, `/wizard`, `/account`, `/account/address`, `/account/about`, `/edit-profile`, `/orders`, `/orders/<id entero>`, `/merchants/orders/<id entero>`, `/<id entero>` (producto), `/product/<id entero>`.
 
-Ejemplo mínimo de `data` para abrir un pedido: `{"route": "/orders/42"}`. El push automático de cambio de estado de tienda incluye además metadatos opcionales (`type`, `order_id`) y siempre `route=/orders/<id>`.
+Ejemplo mínimo de `data` para abrir un pedido: `{"route": "/orders/42"}`. El push automático de cambio de estado de tienda incluye además metadatos opcionales (`type`, `order_id`) y `route=/orders/<id>` para pedidos de Tienda Apk, o `route=/merchants/orders/<id>` para pedidos de comercio.
 
 ### Asistente en la interfaz de Odoo
 

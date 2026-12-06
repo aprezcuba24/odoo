@@ -141,6 +141,35 @@ class TestMerchantStoreOrder(TransactionCase):
             self.merchant_a,
         )
 
+    def test_create_suborder_rejects_inactive_merchant(self):
+        self.merchant_a.active = False
+        with self.assertRaises(ValidationError):
+            self._create_suborder(
+                self.merchant_a, self.partner_a, self.merchant_product_a,
+            )
+
+    def test_add_line_rejects_inactive_merchant_product(self):
+        order = self._create_suborder(
+            self.merchant_a, self.partner_a, self.merchant_product_a,
+        )
+        self.merchant_a.active = False
+        with self.assertRaises(ValidationError):
+            order.write({
+                'order_line': [Command.create({
+                    'product_id': self.merchant_product_a.product_variant_id.id,
+                    'product_uom_qty': 1.0,
+                    'price_unit': self.merchant_product_a.list_price,
+                })],
+            })
+
+    def test_existing_suborder_store_state_ok_after_merchant_disabled(self):
+        order = self._create_suborder(
+            self.merchant_a, self.partner_a, self.merchant_product_a,
+        )
+        self.merchant_a.active = False
+        order.action_order_bridge_negotiate()
+        self.assertEqual(order.order_bridge_store_state, 'negotiating')
+
     def test_line_own_product_rejected(self):
         with self.assertRaises(ValidationError):
             self.env['sale.order'].with_company(self.company_a).create({
@@ -366,6 +395,23 @@ class TestMerchantStoreOrder(TransactionCase):
         )
         order.action_order_bridge_negotiate()
         mock_schedule.assert_called_once_with(order)
+
+    def test_format_store_state_push_uses_merchant_route(self):
+        from odoo.addons.order_bridge.utils.push_order_message import format_store_state_push
+
+        order = self._create_suborder(
+            self.merchant_a, self.partner_a, self.merchant_product_a,
+        )
+        order.write({'order_bridge_store_state': 'negotiating'})
+        _title, _body, data = format_store_state_push(order)
+        self.assertEqual(
+            data,
+            {
+                'type': 'order_status',
+                'order_id': str(order.id),
+                'route': '/merchants/orders/%s' % order.id,
+            },
+        )
 
     @patch('odoo.addons.merchant_store.models.sale_order._schedule_store_state_push')
     def test_write_without_store_state_change_does_not_schedule_push(self, mock_schedule):
