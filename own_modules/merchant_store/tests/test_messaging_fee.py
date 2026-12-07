@@ -342,4 +342,112 @@ class TestMerchantStoreMessagingFee(HttpCase):
         orders_data = resp_chk.json()['orders']
         self.assertEqual(len(orders_data), 1)
         self.assertEqual(orders_data[0]['messaging_fee'], 350.0)
+        self.assertFalse(orders_data[0]['messaging_fee_negotiable'])
         self.assertEqual(orders_data[0]['amount_total'], 100.0)
+
+    def test_negotiable_tariff_checkout_and_manual_fee(self):
+        Price = self.env['merchant_store.messaging_price'].sudo()
+        tariff = Price.create({
+            'merchant_id': self.merchant_a1.id,
+            'neighborhood_id': self.neighborhood_1.id,
+            'price': 275.0,
+            'negotiable': True,
+        })
+        self.assertEqual(tariff.price, 0.0)
+        self.assertTrue(tariff.negotiable)
+
+        partner = self.env['res.partner'].create({
+            'name': 'Cliente Negocia Envío',
+            'company_id': self.company_a.id,
+        })
+        self._set_partner_address(partner, self.neighborhood_1)
+
+        orders = self.env['sale.order'].merchant_store_checkout(
+            self.company_a,
+            partner,
+            f'chk-nego-{uuid.uuid4().hex[:8]}',
+            [{'product_id': self.product_a1.product_variant_id.id, 'qty': 1}],
+        )
+        order = orders[0]
+        self.assertEqual(order.messaging_fee, 0.0)
+        self.assertTrue(order.messaging_fee_negotiable)
+        self.assertEqual(order.amount_total, 100.0)
+        self.assertEqual(order.amount_total_with_messaging, 100.0)
+
+        order.write({'messaging_fee': 80.0})
+        self.assertEqual(order.messaging_fee, 80.0)
+        self.assertEqual(order.amount_total_with_messaging, 180.0)
+
+        fixed = Price.create({
+            'merchant_id': self.merchant_a2.id,
+            'neighborhood_id': self.neighborhood_1.id,
+            'price': 40.0,
+        })
+        self.assertFalse(fixed.negotiable)
+        partner_fixed = self.env['res.partner'].create({
+            'name': 'Cliente Tarifa Fija',
+            'company_id': self.company_a.id,
+        })
+        self._set_partner_address(partner_fixed, self.neighborhood_1)
+        fixed_order = self.env['sale.order'].merchant_store_checkout(
+            self.company_a,
+            partner_fixed,
+            f'chk-fixed-{uuid.uuid4().hex[:8]}',
+            [{'product_id': self.product_a2.product_variant_id.id, 'qty': 1}],
+        )[0]
+        self.assertEqual(fixed_order.messaging_fee, 40.0)
+        self.assertFalse(fixed_order.messaging_fee_negotiable)
+        with self.assertRaises(ValidationError):
+            fixed_order.write({'messaging_fee': 99.0})
+
+    def test_api_messaging_prices_negotiable_flag(self):
+        Price = self.env['merchant_store.messaging_price'].sudo()
+        Price.create({
+            'merchant_id': self.merchant_a1.id,
+            'neighborhood_id': self.neighborhood_1.id,
+            'negotiable': True,
+            'price': 10.0,
+        })
+        Price.create({
+            'merchant_id': self.merchant_a2.id,
+            'neighborhood_id': self.neighborhood_1.id,
+            'price': 55.0,
+        })
+
+        api_key, partner = self._register_device(self.company_a)
+        headers = self._headers(api_key)
+        self._set_partner_address(partner, self.neighborhood_1)
+
+        resp_list = self.url_open(
+            f'/api/merchant_store/messaging-prices?neighborhood_id={self.neighborhood_1.id}',
+            headers=headers,
+        )
+        self.assertEqual(resp_list.status_code, 200, resp_list.text)
+        by_id = {row['merchant_id']: row for row in resp_list.json()['items']}
+        self.assertEqual(by_id[self.merchant_a1.id]['amount'], 0.0)
+        self.assertTrue(by_id[self.merchant_a1.id]['negotiable'])
+        self.assertEqual(by_id[self.merchant_a2.id]['amount'], 55.0)
+        self.assertFalse(by_id[self.merchant_a2.id]['negotiable'])
+
+        resp_one = self.url_open(
+            f'/api/merchant_store/merchants/{self.merchant_a1.id}/messaging-price'
+            f'?neighborhood_id={self.neighborhood_1.id}',
+            headers=headers,
+        )
+        self.assertEqual(resp_one.status_code, 200, resp_one.text)
+        body = resp_one.json()
+        self.assertEqual(body['amount'], 0.0)
+        self.assertTrue(body['negotiable'])
+
+        resp_chk = self.url_open(
+            '/api/merchant_store/checkouts',
+            data=json.dumps({
+                'client_checkout_id': f'api-nego-{uuid.uuid4().hex[:8]}',
+                'lines': [{'product_id': self.product_a1.product_variant_id.id, 'qty': 1}],
+            }),
+            headers=headers,
+        )
+        self.assertEqual(resp_chk.status_code, 200, resp_chk.text)
+        order_data = resp_chk.json()['orders'][0]
+        self.assertEqual(order_data['messaging_fee'], 0.0)
+        self.assertTrue(order_data['messaging_fee_negotiable'])

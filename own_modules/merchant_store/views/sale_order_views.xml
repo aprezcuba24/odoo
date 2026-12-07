@@ -27,6 +27,7 @@
                     optional="show"
                     readonly="1"
                 />
+                <field name="messaging_fee_negotiable" string="Envío a negociar" optional="show" readonly="1"/>
                 <field name="messaging_fee" readonly="1" optional="show"/>
                 <field name="currency_id" string="Moneda" optional="show" readonly="1"/>
                 <field name="amount_total" sum="Total" widget="monetary"/>
@@ -101,7 +102,8 @@
                             <field name="client_checkout_id" readonly="1"/>
                             <field name="order_bridge_order_id" readonly="1"/>
                             <field name="order_bridge_digital_payment" readonly="1"/>
-                            <field name="messaging_fee" readonly="1"/>
+                            <field name="messaging_fee_negotiable" readonly="1"/>
+                            <field name="messaging_fee" readonly="not messaging_fee_negotiable"/>
                             <field name="company_id" groups="!base.group_multi_company" invisible="1"/>
                             <field name="company_id" groups="base.group_multi_company" readonly="1"/>
                             <field name="currency_id" string="Moneda" readonly="1"/>
@@ -128,7 +130,7 @@
                                     <label for="amount_total"/>
                                 </div>
                                 <field name="amount_total" nolabel="1" class="oe_subtotal_footer_separator"/>
-                                <field name="messaging_fee" readonly="1"/>
+                                <field name="messaging_fee" readonly="not messaging_fee_negotiable"/>
                                 <div class="oe_subtotal_footer_separator oe_inline o_td_label">
                                     <label for="amount_total_with_messaging"/>
                                 </div>

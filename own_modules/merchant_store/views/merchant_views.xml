@@ -41,7 +41,8 @@
                                 <list editable="bottom">
                                     <field name="neighborhood_id"/>
                                     <field name="municipality_id" readonly="1"/>
-                                    <field name="price"/>
+                                    <field name="negotiable"/>
+                                    <field name="price" readonly="negotiable"/>
                                     <field name="currency_id" column_invisible="True"/>
                                 </list>
                             </field>

@@ -84,10 +84,24 @@ class MerchantStoreMerchantsController(http.Controller):
             ('merchant_id', 'in', merchants.ids),
             ('neighborhood_id', '=', neighborhood.id),
         ])
-        by_merchant = {row.merchant_id.id: float(row.price) for row in prices}
+        by_merchant = {}
+        negotiable_by_merchant = {}
+        for row in prices:
+            if row.negotiable:
+                by_merchant[row.merchant_id.id] = 0.0
+                negotiable_by_merchant[row.merchant_id.id] = True
+            else:
+                by_merchant[row.merchant_id.id] = float(row.price)
+                negotiable_by_merchant[row.merchant_id.id] = False
         currency = company.currency_id.name if company.currency_id else None
         return api_json_response(
-            messaging_prices_list_response(merchants, neighborhood, by_merchant, currency)
+            messaging_prices_list_response(
+                merchants,
+                neighborhood,
+                by_merchant,
+                currency,
+                negotiable_by_merchant_id=negotiable_by_merchant,
+            )
         )
 
     @http.route(
@@ -114,5 +128,7 @@ class MerchantStoreMerchantsController(http.Controller):
         )
         if not neighborhood:
             return api_json_response(SimpleErrorResponse(error='not_found'), 404)
-        amount = merchant.get_messaging_price(neighborhood)
-        return api_json_response(messaging_price_response(merchant, neighborhood, amount))
+        amount, negotiable = merchant.get_messaging_terms(neighborhood)
+        return api_json_response(
+            messaging_price_response(merchant, neighborhood, amount, negotiable=negotiable)
+        )

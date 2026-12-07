@@ -209,6 +209,11 @@
             "title": "Merchant Id",
             "type": "integer"
           },
+          "negotiable": {
+            "default": false,
+            "title": "Negotiable",
+            "type": "boolean"
+          },
           "neighborhood_id": {
             "title": "Neighborhood Id",
             "type": "integer"
@@ -244,6 +249,11 @@
           "merchant_id": {
             "title": "Merchant Id",
             "type": "integer"
+          },
+          "negotiable": {
+            "default": false,
+            "title": "Negotiable",
+            "type": "boolean"
           }
         },
         "required": [
@@ -369,6 +379,11 @@
             "default": 0.0,
             "title": "Messaging Fee",
             "type": "number"
+          },
+          "messaging_fee_negotiable": {
+            "default": false,
+            "title": "Messaging Fee Negotiable",
+            "type": "boolean"
           },
           "name": {
             "title": "Name",
@@ -548,6 +563,11 @@
             "default": 0.0,
             "title": "Messaging Fee",
             "type": "number"
+          },
+          "messaging_fee_negotiable": {
+            "default": false,
+            "title": "Messaging Fee Negotiable",
+            "type": "boolean"
           },
           "name": {
             "title": "Name",

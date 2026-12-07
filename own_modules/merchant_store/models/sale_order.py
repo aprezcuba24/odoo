@@ -51,6 +51,13 @@ class SaleOrder(models.Model):
         copy=False,
         help='Importe de mensajería congelado según el barrio de entrega.',
     )
+    messaging_fee_negotiable = fields.Boolean(
+        string='Envío a negociar',
+        default=False,
+        copy=False,
+        help='Si está marcado, el envío se negoció después de recibir la orden '
+        'y el importe de mensajería puede editarse.',
+    )
     amount_total_with_messaging = fields.Monetary(
         string='Total con mensajería',
         compute='_compute_amount_total_with_messaging',
@@ -98,6 +105,7 @@ class SaleOrder(models.Model):
     def write(self, vals):
         vals = dict(vals)
         self._merchant_store_apply_order_isolation_vals(vals, records=self)
+        self._merchant_store_check_messaging_fee_write(vals)
         previous_store_states = (
             {order.id: order.order_bridge_store_state for order in self if order.merchant_id}
             if 'order_bridge_store_state' in vals
@@ -114,6 +122,24 @@ class SaleOrder(models.Model):
                 ):
                     _schedule_store_state_push(order)
         return res
+
+    def _merchant_store_check_messaging_fee_write(self, vals):
+        """Block manual messaging_fee edits unless the order is marked negotiable."""
+        if 'messaging_fee' not in vals:
+            return
+        if self.env.context.get('merchant_store_freeze_messaging_fee'):
+            return
+        for order in self.filtered('merchant_id'):
+            negotiable = vals.get('messaging_fee_negotiable', order.messaging_fee_negotiable)
+            if negotiable:
+                continue
+            raise ValidationError(
+                _(
+                    'El importe de mensajería del pedido %(name)s está congelado '
+                    'y solo puede editarse cuando el envío es a negociar.',
+                    name=order.display_name,
+                )
+            )
 
     @api.model
     def _merchant_store_apply_order_isolation_vals(self, vals, records=None):
@@ -259,16 +285,16 @@ class SaleOrder(models.Model):
         """Freeze address snapshot and, for merchant suborders, the neighborhood messaging fee."""
         res = super()._order_bridge_store_customer_snapshot()
         if self.merchant_id:
+            negotiable = False
             if not self.env.context.get('merchant_store_include_messaging_fee', True):
                 fee = 0.0
             else:
                 snap = self.order_bridge_snapshot_address_id.sudo() if res else False
                 neighborhood = snap.neighborhood_id if snap else False
-                fee = (
-                    self.merchant_id.sudo().get_messaging_price(neighborhood)
-                    if neighborhood
-                    else 0.0
-                )
+                if neighborhood:
+                    fee, negotiable = self.merchant_id.sudo().get_messaging_terms(neighborhood)
+                else:
+                    fee = 0.0
                 if (
                     fee
                     and self.currency_id
@@ -295,7 +321,10 @@ class SaleOrder(models.Model):
                         self.company_id,
                         fields.Date.context_today(self),
                     )
-            self.sudo().write({'messaging_fee': fee})
+            self.sudo().with_context(merchant_store_freeze_messaging_fee=True).write({
+                'messaging_fee': fee,
+                'messaging_fee_negotiable': negotiable,
+            })
         return res
 
     def _order_bridge_schedule_order_created_notification(self):

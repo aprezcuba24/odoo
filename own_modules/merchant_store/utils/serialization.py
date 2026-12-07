@@ -125,27 +125,33 @@ def sale_order_to_summary(order):
         date_order=order.date_order.isoformat() if order.date_order else None,
         amount_total=float(order.amount_total),
         messaging_fee=float(order.messaging_fee or 0.0),
+        messaging_fee_negotiable=bool(order.messaging_fee_negotiable),
         currency=order.currency_id.name if order.currency_id else None,
         delivery_address=delivery_address_from_record(order.order_bridge_snapshot_address_id),
         digital_payment=bool(order.order_bridge_digital_payment),
     )
 
 
-def messaging_price_response(merchant, neighborhood, amount):
+def messaging_price_response(merchant, neighborhood, amount, negotiable=False):
     currency = merchant.company_id.currency_id.name if merchant.company_id.currency_id else None
     return MerchantMessagingPriceResponse(
         merchant_id=merchant.id,
         neighborhood_id=neighborhood.id,
         amount=float(amount),
+        negotiable=bool(negotiable),
         currency=currency,
     )
 
 
-def messaging_prices_list_response(merchants, neighborhood, prices_by_merchant_id, currency):
+def messaging_prices_list_response(
+    merchants, neighborhood, prices_by_merchant_id, currency, negotiable_by_merchant_id=None
+):
+    negotiable_by_merchant_id = negotiable_by_merchant_id or {}
     rows = [
         MerchantMessagingPriceRow(
             merchant_id=m.id,
             amount=float(prices_by_merchant_id.get(m.id, 0.0)),
+            negotiable=bool(negotiable_by_merchant_id.get(m.id, False)),
             currency=currency,
         )
         for m in merchants
