@@ -51,11 +51,40 @@ class MerchantStoreMessagingPrice(models.Model):
         default=0.0,
         currency_field='currency_id',
     )
+    negotiable = fields.Boolean(
+        string='Envío a negociar',
+        default=False,
+        help='Si está marcado, el envío se negocia después de recibir la orden '
+        '(el precio no aplica y se fuerza a 0).',
+    )
 
     _merchant_neighborhood_unique = models.Constraint(
         'unique(merchant_id, neighborhood_id)',
         'Ya existe una tarifa de mensajería para este barrio en este comerciante.',
     )
+
+    @api.onchange('negotiable')
+    def _onchange_negotiable(self):
+        if self.negotiable:
+            self.price = 0.0
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('negotiable'):
+                vals['price'] = 0.0
+        return super().create(vals_list)
+
+    def write(self, vals):
+        vals = dict(vals)
+        if vals.get('negotiable'):
+            vals['price'] = 0.0
+        elif 'negotiable' not in vals and 'price' in vals:
+            # Keep price at 0 for records already marked negotiable.
+            negotiable_recs = self.filtered('negotiable')
+            if negotiable_recs and negotiable_recs == self:
+                vals['price'] = 0.0
+        return super().write(vals)
 
     @api.constrains('price')
     def _check_price_non_negative(self):

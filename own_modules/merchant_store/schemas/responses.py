@@ -48,6 +48,7 @@ class MerchantMessagingPriceRow(BaseModel):
 
     merchant_id: int
     amount: float
+    negotiable: bool = False
     currency: str | None = None
 
     @field_validator('currency', mode='before')
@@ -75,6 +76,7 @@ class MerchantMessagingPriceResponse(BaseModel):
     merchant_id: int
     neighborhood_id: int
     amount: float
+    negotiable: bool = False
     currency: str | None = None
 
     @field_validator('currency', mode='before')
@@ -150,6 +152,7 @@ class MerchantOrderSummary(BaseModel):
     date_order: str | None = None
     amount_total: float
     messaging_fee: float = 0.0
+    messaging_fee_negotiable: bool = False
     currency: str | None = None
     delivery_address: DeliveryAddressOut | None = None
     digital_payment: bool = False

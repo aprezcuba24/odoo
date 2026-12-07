@@ -143,6 +143,29 @@ class TestMerchantStoreTelegramNotification(TransactionCase):
         self.assertIn('*Monto total:*', text)
         self.assertIn('135.00', text)
 
+    def test_format_merchant_message_negotiable_shipping(self):
+        nbh = self.partner.order_bridge_partner_address_ids[:1].neighborhood_id
+        self.env['merchant_store.messaging_price'].sudo().create({
+            'merchant_id': self.merchant_a.id,
+            'neighborhood_id': nbh.id,
+            'negotiable': True,
+        })
+        orders = self.env['sale.order'].merchant_store_checkout(
+            self.company,
+            self.partner,
+            'tg-checkout-negotiable-shipping',
+            [{'product_id': self.product_a.product_variant_id.id, 'qty': 2}],
+        )
+        order = orders[0]
+        self.assertTrue(order.messaging_fee_negotiable)
+        self.assertEqual(order.messaging_fee, 0.0)
+        text = format_merchant_order_created_message(order)
+        self.assertIn('*Envío:* A negociar', text)
+        self.assertIn('+ envío', text)
+        self.assertIn('*Monto total:*', text)
+        self.assertNotIn('*Envío:* 0.00', text)
+        self.assertNotIn('*Envío:* $', text)
+
     def test_checkout_two_merchants_sends_two_separate_messages(self):
         before = len(self.env.cr.postcommit._funcs)
         orders = self.env['sale.order'].merchant_store_checkout(
