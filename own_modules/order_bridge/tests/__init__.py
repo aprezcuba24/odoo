@@ -21,6 +21,7 @@ from . import test_order_bridge_push
 from . import test_order_bridge_snapshot
 from . import test_order_bridge_store_state
 from . import test_order_bridge_store_state_push_listener
+from . import test_order_markdown
 from . import test_partner_map_point
 from . import test_phone_match
 from . import test_pos_stock

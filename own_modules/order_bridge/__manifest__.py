@@ -81,6 +81,7 @@ Los pedidos creados por la API se **confirman solos**; Odoo genera las entregas 
             'order_bridge/static/src/store_order_list/store_order_list_controller.js',
             'order_bridge/static/src/store_order_list/store_order_kanban_controller.js',
             'order_bridge/static/src/store_order_list/store_order_list.xml',
+            'order_bridge/static/src/copy_clipboard/copy_clipboard_action.js',
         ],
         'point_of_sale._assets_pos': [
             'order_bridge/static/src/pos/stock_check.js',

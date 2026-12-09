@@ -8,6 +8,7 @@ from odoo import SUPERUSER_ID, _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.modules.registry import Registry
 from odoo.tools.float_utils import float_compare
+from odoo.tools.misc import formatLang
 
 from odoo.addons.order_bridge.utils import order_stock
 from odoo.addons.order_bridge.utils.constant import (
@@ -642,6 +643,61 @@ class SaleOrder(models.Model):
         """Admin delivery notes for the messaging guide (chronological)."""
         self.ensure_one()
         return self.order_bridge_delivery_note_ids.filtered(lambda n: n.author == 'admin')
+
+    def _order_bridge_markdown_header_lines(self) -> list[str]:
+        self.ensure_one()
+        return []
+
+    def _order_bridge_markdown_messaging_line(self) -> str:
+        self.ensure_one()
+        return ''
+
+    def _order_bridge_markdown_total_line(self) -> str:
+        self.ensure_one()
+        total = formatLang(self.env, self.amount_total or 0.0, currency_obj=self.currency_id)
+        return f'*Monto total:* {total}'
+
+    def _order_bridge_markdown_summary(self) -> str:
+        """Build a WhatsApp-compatible Markdown summary of the order for clipboard copy."""
+        self.ensure_one()
+        client = (self.partner_id.name or '').strip() or '—'
+        phone = order_phone(self) or '—'
+        lines = [
+            f'*Pedido:* {self.name or ""}',
+            *self._order_bridge_markdown_header_lines(),
+            f'*Cliente:* {client}',
+            f'*Teléfono:* {phone}',
+            '',
+            '*Productos*',
+        ]
+        product_lines = self.order_bridge_report_product_lines()
+        if product_lines:
+            for line in product_lines:
+                product = line.product_id.with_context(display_default_code=False)
+                qty = formatLang(self.env, line.product_uom_qty, digits=0, grouping=False)
+                subtotal = formatLang(self.env, line.price_subtotal, currency_obj=self.currency_id)
+                lines.append(f'👉 {product.display_name} x {qty} = {subtotal}')
+        else:
+            lines.append('- —')
+
+        lines.append('')
+        messaging_line = self._order_bridge_markdown_messaging_line()
+        if messaging_line:
+            lines.append(messaging_line)
+        lines.append(self._order_bridge_markdown_total_line())
+        return '\n'.join(lines)
+
+    def action_order_bridge_copy_markdown(self):
+        """Return a client action that copies the order Markdown summary to clipboard."""
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'order_bridge.copy_to_clipboard',
+            'params': {
+                'text': self._order_bridge_markdown_summary(),
+                'title': _('Orden copiada en Markdown'),
+            },
+        }
 
     def _order_bridge_note_activity_user(self):
         """User who should receive the messenger-note activity."""

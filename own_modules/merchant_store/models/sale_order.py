@@ -6,6 +6,7 @@ from odoo import SUPERUSER_ID, _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Command
 from odoo.modules.registry import Registry
+from odoo.tools.misc import formatLang
 
 from odoo.addons.order_bridge.listeners.store_state_push_listener import (
     _schedule_store_state_push,
@@ -83,6 +84,37 @@ class SaleOrder(models.Model):
     @api.depends('messaging_fee')
     def _compute_order_bridge_payment_amounts(self):
         return super()._compute_order_bridge_payment_amounts()
+
+    def _order_bridge_markdown_header_lines(self) -> list[str]:
+        self.ensure_one()
+        if not self.merchant_id:
+            return super()._order_bridge_markdown_header_lines()
+        return [f'*Comercio:* {self.merchant_id.name}']
+
+    def _order_bridge_markdown_messaging_line(self) -> str:
+        self.ensure_one()
+        if not self.merchant_id:
+            return super()._order_bridge_markdown_messaging_line()
+        if self.messaging_fee_negotiable and not self.messaging_fee:
+            return '*Mensajería:* A negociar'
+        if self.messaging_fee:
+            fee = formatLang(self.env, self.messaging_fee, currency_obj=self.currency_id)
+            return f'*Mensajería:* {fee}'
+        return ''
+
+    def _order_bridge_markdown_total_line(self) -> str:
+        self.ensure_one()
+        if not self.merchant_id:
+            return super()._order_bridge_markdown_total_line()
+        if self.messaging_fee_negotiable and not self.messaging_fee:
+            total = formatLang(self.env, self.amount_total or 0.0, currency_obj=self.currency_id)
+            return f'*Monto total:* {total} + envío'
+        total = formatLang(
+            self.env,
+            self.amount_total_with_messaging or 0.0,
+            currency_obj=self.currency_id,
+        )
+        return f'*Monto total:* {total}'
 
     _merchant_store_checkout_merchant_unique = models.Constraint(
         'unique(company_id, client_checkout_id, merchant_id)',
