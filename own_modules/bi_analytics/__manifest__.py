@@ -2,7 +2,7 @@
 
 {
     'name': 'Inteligencia de Negocio',
-    'version': '19.0.1.1.0',
+    'version': '19.0.1.2.0',
     'category': 'Ventas/Informes',
     'summary': 'Reportes de inteligencia de negocio.',
     'description': """
@@ -15,8 +15,8 @@ Incluye catálogo de insumos, registro de consumos y salud del negocio
     """,
     'depends': ['sale', 'sale_margin', 'sale_stock', 'point_of_sale'],
     'data': [
-        'security/ir.model.access.csv',
         'security/bi_analytics_security.xml',
+        'security/ir.model.access.csv',
         'data/cost_category_data.xml',
         'views/cost_category_views.xml',
         'views/supply_views.xml',

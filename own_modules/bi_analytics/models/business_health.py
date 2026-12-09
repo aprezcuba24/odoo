@@ -447,7 +447,7 @@ class BiBusinessHealth(models.TransientModel):
         self.ensure_one()
         company = self.company_id
         currency_id = company.currency_id.id
-        Quant = self.env['stock.quant'].with_company(company)
+        Quant = self.env['stock.quant'].sudo().with_company(company)
 
         quants = Quant.search([
             ('company_id', '=', company.id),

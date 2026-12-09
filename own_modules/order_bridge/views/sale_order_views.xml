@@ -79,6 +79,14 @@
                     groups="sales_team.group_sale_salesman"
                     invisible="not order_bridge_origin or order_bridge_store_state not in ('reviewing', 'negotiating', 'ready_for_delivery', 'delivered')"
                 />
+                <button
+                    name="action_order_bridge_copy_markdown"
+                    string="Copiar Markdown"
+                    type="object"
+                    class="btn-secondary"
+                    groups="sales_team.group_sale_salesman"
+                    invisible="not order_bridge_origin"
+                />
                 <field
                     name="order_bridge_store_state"
                     widget="statusbar"

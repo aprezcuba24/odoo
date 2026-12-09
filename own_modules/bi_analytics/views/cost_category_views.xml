@@ -34,5 +34,6 @@
         <field name="name">Categoría</field>
         <field name="res_model">bi.cost.category</field>
         <field name="view_mode">list,form</field>
+        <field name="group_ids" eval="[(4, ref('bi_analytics.group_bi_analytics_manager'))]"/>
     </record>
 </odoo>

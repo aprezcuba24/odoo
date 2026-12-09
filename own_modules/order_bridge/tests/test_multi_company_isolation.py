@@ -25,9 +25,9 @@ class TestMultiCompanyIsolation(TransactionCase):
             cls.env.ref('sales_team.group_sale_salesman').id,
             cls.env.ref('order_bridge.group_order_bridge_user').id,
         ]
-        if cls.env.ref('bi_analytics.model_bi_other_cost', raise_if_not_found=False):
-            # ACL for bi models is on salesman group already
-            pass
+        bi_user_group = cls.env.ref('bi_analytics.group_bi_analytics_user', raise_if_not_found=False)
+        if bi_user_group:
+            group_ids.append(bi_user_group.id)
         cls.user_a = Users.create({
             'name': 'User A',
             'login': 'iso_user_a',

@@ -1,5 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <record id="module_category_bi_analytics" model="ir.module.category">
+        <field name="name">Inteligencia de Negocio</field>
+        <field name="description">Control de acceso a reportes, gastos e insumos de Inteligencia de Negocio</field>
+        <field name="sequence">35</field>
+    </record>
+
+    <record id="res_groups_privilege_bi_analytics" model="res.groups.privilege">
+        <field name="name">Inteligencia de Negocio</field>
+        <field name="category_id" ref="module_category_bi_analytics"/>
+    </record>
+
+    <record id="group_bi_analytics_user" model="res.groups">
+        <field name="name">Usuario</field>
+        <field name="sequence">10</field>
+        <field name="privilege_id" ref="res_groups_privilege_bi_analytics"/>
+    </record>
+
+    <record id="group_bi_analytics_manager" model="res.groups">
+        <field name="name">Responsable</field>
+        <field name="sequence">20</field>
+        <field name="privilege_id" ref="res_groups_privilege_bi_analytics"/>
+        <field name="implied_ids" eval="[(4, ref('group_bi_analytics_user'))]"/>
+        <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+    </record>
+
     <record id="bi_other_cost_company_rule" model="ir.rule">
         <field name="name">Gasto BI: multi-company</field>
         <field name="model_id" ref="model_bi_other_cost"/>

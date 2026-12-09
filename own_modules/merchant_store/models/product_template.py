@@ -1,6 +1,8 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from odoo import api, fields, models
+from odoo import _, api, fields, models
+from odoo.exceptions import UserError
+from odoo.tools.misc import formatLang
 
 
 class ProductTemplate(models.Model):
@@ -55,3 +57,43 @@ class ProductTemplate(models.Model):
         companies = merchant_products.mapped('merchant_id.company_id')
         if len(companies) == 1:
             vals['company_id'] = companies.id
+
+    def _merchant_store_products_markdown(self) -> str:
+        """Build a WhatsApp-compatible Markdown list of merchant products."""
+        merchant_products = self.filtered('merchant_id')
+        if not merchant_products:
+            return ''
+
+        grouped = {}
+        for product in merchant_products:
+            grouped.setdefault(product.merchant_id, []).append(product)
+
+        blocks = ['📣 *PRODUCTOS DE LA COMUNIDAD*']
+        for merchant in sorted(grouped, key=lambda m: (m.name or '').lower()):
+            lines = [f'*{merchant.name}*']
+            products = sorted(grouped[merchant], key=lambda p: (p.name or '').lower())
+            for product in products:
+                currency = product.price_currency_id or product.currency_id
+                price = formatLang(
+                    self.env,
+                    product.list_price or 0.0,
+                    currency_obj=currency,
+                )
+                lines.append(f'👉 {product.name}  💰 {price}')
+            blocks.append('\n'.join(lines))
+
+        return '\n\n'.join(blocks)
+
+    def action_merchant_store_copy_products_markdown(self):
+        """Return a client action that copies selected merchant products as Markdown."""
+        text = self._merchant_store_products_markdown()
+        if not text:
+            raise UserError(_('Seleccione al menos un producto de un comercio.'))
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'order_bridge.copy_to_clipboard',
+            'params': {
+                'text': text,
+                'title': _('Productos copiados en Markdown'),
+            },
+        }
