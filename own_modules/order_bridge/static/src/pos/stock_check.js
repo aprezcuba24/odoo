@@ -85,14 +85,14 @@ function formatShortageBody(products) {
 }
 
 /**
- * Ask the server if storable qtys fit free stock. On shortage show a dialog and return false.
+ * Ask the server if storable qtys fit free stock.
  * If the network is down (or the RPC fails), allow the sale — the delivery already happened offline.
  *
  * @param {object} pos - PosStore
  * @param {Map<number, number>|object} qtyByProduct
- * @returns {Promise<boolean>}
+ * @returns {Promise<{ok: boolean, products?: Array<object>}>}
  */
-export async function assertPosFreeStock(pos, qtyByProduct) {
+export async function fetchPosStockShortages(pos, qtyByProduct) {
     const entries =
         qtyByProduct instanceof Map ? [...qtyByProduct.entries()] : Object.entries(qtyByProduct);
     const lines = [];
@@ -107,10 +107,10 @@ export async function assertPosFreeStock(pos, qtyByProduct) {
         lines.push({ product_id: Number(productId), qty: Number(qty) });
     }
     if (!lines.length) {
-        return true;
+        return { ok: true };
     }
     if (pos.data?.network?.offline) {
-        return true;
+        return { ok: true };
     }
     try {
         const result = await pos.data.call("pos.order", "order_bridge_check_pos_stock", [
@@ -118,22 +118,41 @@ export async function assertPosFreeStock(pos, qtyByProduct) {
             lines,
         ]);
         if (result?.ok !== false) {
-            return true;
+            return { ok: true };
         }
-        const products = result.products || [];
-        pos.dialog.add(AlertDialog, {
-            title: _t("Stock insuficiente"),
-            body:
-                products.length > 0
-                    ? formatShortageBody(products)
-                    : _t("No hay suficiente cantidad libre en el almacén."),
-        });
-        return false;
+        return { ok: false, products: result.products || [] };
     } catch (error) {
         if (error instanceof ConnectionLostError) {
-            return true;
+            return { ok: true };
         }
         // Other RPC failures must not brick the cashier: same as offline.
+        return { ok: true };
+    }
+}
+
+export function showShortageDialog(pos, products = []) {
+    pos.dialog.add(AlertDialog, {
+        title: _t("Stock insuficiente"),
+        body:
+            products.length > 0
+                ? formatShortageBody(products)
+                : _t("No hay suficiente cantidad libre en el almacén."),
+    });
+}
+
+/**
+ * Ask the server if storable qtys fit free stock. On shortage show a dialog and return false.
+ * If the network is down (or the RPC fails), allow the sale — the delivery already happened offline.
+ *
+ * @param {object} pos - PosStore
+ * @param {Map<number, number>|object} qtyByProduct
+ * @returns {Promise<boolean>}
+ */
+export async function assertPosFreeStock(pos, qtyByProduct) {
+    const result = await fetchPosStockShortages(pos, qtyByProduct);
+    if (result.ok) {
         return true;
     }
+    showShortageDialog(pos, result.products);
+    return false;
 }

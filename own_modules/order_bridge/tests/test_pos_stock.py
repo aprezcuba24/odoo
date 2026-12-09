@@ -250,3 +250,24 @@ class TestOrderBridgePosStock(TransactionCase):
             [{'product_id': self.product.id, 'qty': 3.0}],
         )
         self.assertTrue(result['ok'])
+
+    def test_fractional_stock_check_and_sale(self):
+        self._set_location_qty(self.product, self.pos_location, 0.5)
+
+        shortage = self.env['pos.order'].order_bridge_check_pos_stock(
+            self.pos_config.id,
+            [{'product_id': self.product.id, 'qty': 1.0}],
+        )
+        self.assertFalse(shortage['ok'])
+        self.assertEqual(shortage['products'][0]['product_id'], self.product.id)
+        self.assertAlmostEqual(shortage['products'][0]['available_qty'], 0.5)
+
+        ok_result = self.env['pos.order'].order_bridge_check_pos_stock(
+            self.pos_config.id,
+            [{'product_id': self.product.id, 'qty': 0.5}],
+        )
+        self.assertTrue(ok_result['ok'])
+
+        order = self._create_paid_pos_order(self.product, 0.5)
+        self.assertIn(order.state, ('paid', 'done', 'invoiced'))
+        self.assertAlmostEqual(self._location_qty(self.product, self.pos_location), 0.0)
