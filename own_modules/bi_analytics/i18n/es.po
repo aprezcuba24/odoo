@@ -652,3 +652,28 @@ msgstr "Fecha"
 #: model_terms:ir.ui.view,arch_db:bi_analytics.view_bi_supply_entry_search
 msgid "Compañía"
 msgstr "Compañía"
+
+#. module: bi_analytics
+#: model:ir.module.category,name:bi_analytics.module_category_bi_analytics
+msgid "Inteligencia de Negocio"
+msgstr "Inteligencia de Negocio"
+
+#. module: bi_analytics
+#: model:ir.module.category,description:bi_analytics.module_category_bi_analytics
+msgid "Control de acceso a reportes, gastos e insumos de Inteligencia de Negocio"
+msgstr "Control de acceso a reportes, gastos e insumos de Inteligencia de Negocio"
+
+#. module: bi_analytics
+#: model:res.groups.privilege,name:bi_analytics.res_groups_privilege_bi_analytics
+msgid "Inteligencia de Negocio"
+msgstr "Inteligencia de Negocio"
+
+#. module: bi_analytics
+#: model:res.groups,name:bi_analytics.group_bi_analytics_user
+msgid "Usuario"
+msgstr "Usuario"
+
+#. module: bi_analytics
+#: model:res.groups,name:bi_analytics.group_bi_analytics_manager
+msgid "Responsable"
+msgstr "Responsable"
