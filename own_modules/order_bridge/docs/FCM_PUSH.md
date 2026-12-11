@@ -59,6 +59,10 @@ Rutas que la APK acepta: `/`, `/cart`, `/checkout`, `/wizard`, `/account`, `/acc
 
 Ejemplo mínimo de `data` para abrir un pedido: `{"route": "/orders/42"}`. El push automático de cambio de estado de tienda incluye además metadatos opcionales (`type`, `order_id`) y `route=/orders/<id>` para pedidos de Tienda Apk, o `route=/merchants/orders/<id>` para pedidos de comercio.
 
+### Push automático «Producto disponible»
+
+Cuando un producto entra en el catálogo de Tienda Apk —al crearse con `order_bridge_visible=True`, al pasar de oculto a visible, o al recuperar stock libre (`free_qty` de `<= 0` a `> 0`) en el almacén de catálogo estando ya visible—, Odoo programa en `postcommit` un push **«Producto disponible»** dirigido solo a los dispositivos con canal `apk` de la compañía del producto. El cuerpo incluye nombre, precio, categoría y un extracto de la descripción de venta, y `data` envía `{"type": "product_available", "product_id": "<id>", "route": "/<id>"}` para abrir el detalle del producto al pulsar la notificación.
+
 ### Asistente en la interfaz de Odoo
 
 Usuarios con permisos adecuados (vendedor / gestor Tienda Apk) pueden enviar notificaciones desde el backend con el asistente transitorio **Enviar notificación push** (`order_bridge.fcm.send.wizard`):

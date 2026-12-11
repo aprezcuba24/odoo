@@ -21,5 +21,6 @@ from . import pos_order
 from . import res_company
 from . import res_partner
 from . import sale_order
+from . import stock_quant
 from . import transfer
 from . import whatsapp_message

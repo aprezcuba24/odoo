@@ -51,6 +51,7 @@ class OrderBridgeFcm(models.AbstractModel):
         title: str,
         body: str,
         data: dict | None = None,
+        active_devices_only: bool = True,
     ):
         """Notificación a varios contactos: tokens unificados, lotes de 500 (multicast FCM v1)."""
         self._order_bridge_ensure_fcm_send_access()
@@ -62,7 +63,7 @@ class OrderBridgeFcm(models.AbstractModel):
         except fcm_client.FcmConfigurationError as e:
             raise UserError(_('FCM no está configurado: %s') % e) from e
         tokens = self.env['order_bridge.push_token'].order_bridge_tokens_for_partners(
-            pids, active_devices_only=True
+            pids, active_devices_only=active_devices_only
         )
         if not tokens:
             return {'sent_batches': 0, 'token_count': 0}

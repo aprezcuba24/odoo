@@ -2,6 +2,10 @@
 
 from odoo import api, fields, models
 
+from odoo.addons.order_bridge.utils.push_product_message import (
+    schedule_product_available_push,
+)
+
 
 class ProductTemplate(models.Model):
     _inherit = 'product.template'
@@ -41,4 +45,20 @@ class ProductTemplate(models.Model):
                 company = Company.browse(company_id) if company_id else self.env.company
                 if company and company.currency_id:
                     vals['price_currency_id'] = company.currency_id.id
-        return super().create(vals_list)
+        templates = super().create(vals_list)
+        for tmpl in templates.filtered('order_bridge_visible'):
+            schedule_product_available_push(
+                self.env, tmpl.id, tmpl.company_id.id or None,
+            )
+        return templates
+
+    def write(self, vals):
+        if vals.get('order_bridge_visible'):
+            newly_visible = self.filtered(lambda t: not t.order_bridge_visible)
+            res = super().write(vals)
+            for tmpl in newly_visible.filtered('order_bridge_visible'):
+                schedule_product_available_push(
+                    self.env, tmpl.id, tmpl.company_id.id or None,
+                )
+            return res
+        return super().write(vals)
