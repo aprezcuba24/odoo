@@ -3,6 +3,7 @@
 from odoo.addons.order_bridge.utils.serialization import (
     _order_bridge_public_base_url,
     _product_image_urls,
+    _product_template_image_urls,
     delivery_address_from_record,
     product_variant_payload,
     sale_order_to_summary as bridge_sale_order_to_summary,
@@ -56,10 +57,13 @@ def merchants_list_response(merchants):
 
 
 def product_to_list_row(product, variants=None):
-    image_url, thumb_url = _product_image_urls(product)
     name, has_variants, attributes, variant_rows = product_variant_payload(
         product, variants=variants,
     )
+    if has_variants:
+        image_url, thumb_url = _product_template_image_urls(product.product_tmpl_id)
+    else:
+        image_url, thumb_url = _product_image_urls(product)
     return MerchantProductListRow(
         id=product.id,
         name=name,

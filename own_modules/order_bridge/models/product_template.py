@@ -62,3 +62,15 @@ class ProductTemplate(models.Model):
                 )
             return res
         return super().write(vals)
+
+    def _can_return_content(self, field_name=None, access_token=None):
+        """Allow public ``/web/image`` for Tienda Apk catalog main product images."""
+        if field_name not in ('image_128', 'image_256', 'image_512'):
+            return super()._can_return_content(field_name, access_token)
+        self.ensure_one()
+        tmpl = self.sudo()
+        if not (tmpl.sale_ok and tmpl.active):
+            return False
+        if tmpl.company_id and tmpl.company_id != self.env.company:
+            return False
+        return bool(tmpl.order_bridge_visible)
