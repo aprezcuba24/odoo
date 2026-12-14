@@ -12,7 +12,7 @@ from odoo.addons.order_bridge.utils.telegram_client import (
 )
 
 
-def format_order_created_message(order) -> str:
+def _format_order_message(order, *, title: str) -> str:
     """Construye el texto del mensaje con etiquetas en negrita (*...*)."""
     ref = escape_markdown(order.name or '')
     client = escape_markdown(order.partner_id.name or '')
@@ -48,7 +48,7 @@ def format_order_created_message(order) -> str:
         digital_payment_block = '\n💳 *PAGO DIGITAL*\n'
 
     return (
-        '*🛒 Nueva orden*\n'
+        f'{title}\n'
         '\n'
         f'*Orden de compra:* {ref}\n'
         f'*Cliente:* {client}\n'
@@ -63,3 +63,13 @@ def format_order_created_message(order) -> str:
         '\n'
         f'*Total:* {total}'
     )
+
+
+def format_order_created_message(order) -> str:
+    """Mensaje de Telegram para un pedido recién creado."""
+    return _format_order_message(order, title='*🛒 Nueva orden*')
+
+
+def format_order_updated_message(order) -> str:
+    """Mensaje de Telegram cuando se agregan productos a un pedido en revisión."""
+    return _format_order_message(order, title='*🛒 Actualización de orden*')

@@ -2,11 +2,20 @@
 
 import json
 import uuid
+from urllib.parse import urlparse
 
 from odoo import Command
 from odoo.tests.common import HttpCase, tagged
 
 from ..utils.client_version import client_uses_legacy_flat_variants, parse_app_version
+
+# 1x1 PNG (red) and 1x1 PNG (blue) — distinct so template vs variant images differ.
+_PNG_RED = (
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+)
+_PNG_BLUE = (
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
+)
 
 
 @tagged('post_install', '-at_install')
@@ -166,6 +175,47 @@ class TestOrderBridgeProductVariants(HttpCase):
         res_404 = self.url_open(f'/api/order_bridge/products/{out_of_stock_v.id}', timeout=60)
         self.assertEqual(res_404.status_code, 404, res_404.text)
 
+    def test_archived_variant_detail_returns_main_catalog_card(self):
+        val_green = self.env['product.attribute.value'].create({
+            'name': 'Verde OB Arch',
+            'attribute_id': self.attr_color.id,
+        })
+        tmpl = self.env['product.template'].create({
+            'name': 'Camisa Archivada OB',
+            'sale_ok': True,
+            'order_bridge_visible': True,
+            'list_price': 35.0,
+            'attribute_line_ids': [
+                Command.create({
+                    'attribute_id': self.attr_color.id,
+                    'value_ids': [Command.set([
+                        self.val_red.id, self.val_blue.id, val_green.id,
+                    ])],
+                }),
+            ],
+        })
+        variants = tmpl.product_variant_ids.sorted('id')
+        self.assertEqual(len(variants), 3)
+        archived_v = variants[0]
+        remaining = variants[1:]
+        # Force archive (unlink would remove the row; push links may still point here).
+        archived_v.action_archive()
+        self.assertFalse(archived_v.active)
+        self.assertTrue(all(remaining.mapped('active')))
+
+        detail_res = self.url_open(
+            f'/api/order_bridge/products/{archived_v.id}',
+            timeout=60,
+        )
+        self.assertEqual(detail_res.status_code, 200, detail_res.text)
+        detail = json.loads(detail_res.text)
+        self.assertEqual(detail['id'], remaining[0].id)
+        self.assertTrue(detail['has_variants'])
+        self.assertEqual(
+            [v['id'] for v in detail['variants']],
+            remaining.ids,
+        )
+
     def test_client_version_legacy_flat_variants_parser(self):
         self.assertEqual(parse_app_version('1.0.15'), (1, 0, 15))
         self.assertEqual(parse_app_version('1.0.15 apk'), (1, 0, 15))
@@ -246,3 +296,56 @@ class TestOrderBridgeProductVariants(HttpCase):
             [v['id'] for v in matching_new[0]['variants']],
             [first_v.id, second_v.id],
         )
+
+    def test_list_row_uses_template_image_when_has_variants(self):
+        tmpl = self.env['product.template'].create({
+            'name': 'Camisa Imagen Principal OB',
+            'sale_ok': True,
+            'order_bridge_visible': True,
+            'list_price': 25.0,
+            'image_1920': _PNG_RED,
+            'attribute_line_ids': [
+                Command.create({
+                    'attribute_id': self.attr_color.id,
+                    'value_ids': [Command.set([self.val_red.id, self.val_blue.id])],
+                }),
+            ],
+        })
+        variants = tmpl.product_variant_ids.sorted('id')
+        first_v, second_v = variants[0], variants[1]
+        first_v.write({'image_variant_1920': _PNG_BLUE})
+
+        res = self.url_open(
+            '/api/order_bridge/products?search=Camisa%20Imagen%20Principal%20OB',
+            timeout=60,
+        )
+        self.assertEqual(res.status_code, 200, res.text)
+        data = json.loads(res.text)
+        matching = [x for x in data['items'] if x['id'] in variants.ids]
+        self.assertEqual(len(matching), 1)
+        row = matching[0]
+        self.assertTrue(row['has_variants'])
+        self.assertIn(
+            f'/web/image/product.template/{tmpl.id}/image_512',
+            row['image_url'] or '',
+        )
+        self.assertIn(
+            f'/web/image/product.template/{tmpl.id}/image_128',
+            row['image_thumbnail_url'] or '',
+        )
+        self.assertIn(
+            f'/web/image/product.product/{first_v.id}/image_512',
+            row['variants'][0]['image_url'] or '',
+        )
+        self.assertIn(
+            f'/web/image/product.product/{second_v.id}/image_512',
+            row['variants'][1]['image_url'] or '',
+        )
+
+        parsed = urlparse(row['image_url'])
+        path = parsed.path
+        if parsed.query:
+            path = f'{path}?{parsed.query}'
+        img_res = self.url_open(path, timeout=60)
+        self.assertEqual(img_res.status_code, 200, img_res.text)
+        self.assertIn('image', (img_res.headers.get('Content-Type') or '').lower())

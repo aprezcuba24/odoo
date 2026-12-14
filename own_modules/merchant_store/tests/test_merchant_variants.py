@@ -6,6 +6,14 @@ import uuid
 from odoo import Command
 from odoo.tests.common import HttpCase, tagged
 
+# 1x1 PNG (red) and 1x1 PNG (blue) — distinct so template vs variant images differ.
+_PNG_RED = (
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+)
+_PNG_BLUE = (
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
+)
+
 
 @tagged('post_install', '-at_install')
 class TestMerchantStoreVariants(HttpCase):
@@ -198,4 +206,50 @@ class TestMerchantStoreVariants(HttpCase):
         self.assertEqual(
             [v['id'] for v in data_new['items'][0]['variants']],
             [first_v.id, second_v.id],
+        )
+
+    def test_list_row_uses_template_image_when_has_variants(self):
+        tmpl = self.env['product.template'].with_company(self.company).create({
+            'name': 'Camiseta Imagen Principal MS',
+            'merchant_id': self.merchant_a.id,
+            'sale_ok': True,
+            'list_price': 18.0,
+            'image_1920': _PNG_RED,
+            'attribute_line_ids': [
+                Command.create({
+                    'attribute_id': self.attr_color.id,
+                    'value_ids': [Command.set([self.val_red.id, self.val_blue.id])],
+                }),
+            ],
+        })
+        variants = tmpl.product_variant_ids.sorted('id')
+        first_v, second_v = variants[0], variants[1]
+        first_v.write({'image_variant_1920': _PNG_BLUE})
+
+        res = self.url_open(
+            f'/api/merchant_store/products?merchant_id={self.merchant_a.id}'
+            f'&search=Camiseta%20Imagen%20Principal%20MS',
+            headers=self._headers(),
+            timeout=60,
+        )
+        self.assertEqual(res.status_code, 200, res.text)
+        data = json.loads(res.text)
+        self.assertEqual(data['total'], 1)
+        row = data['items'][0]
+        self.assertTrue(row['has_variants'])
+        self.assertIn(
+            f'/web/image/product.template/{tmpl.id}/image_512',
+            row['image_url'] or '',
+        )
+        self.assertIn(
+            f'/web/image/product.template/{tmpl.id}/image_128',
+            row['image_thumbnail_url'] or '',
+        )
+        self.assertIn(
+            f'/web/image/product.product/{first_v.id}/image_512',
+            row['variants'][0]['image_url'] or '',
+        )
+        self.assertIn(
+            f'/web/image/product.product/{second_v.id}/image_512',
+            row['variants'][1]['image_url'] or '',
         )

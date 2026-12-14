@@ -19,6 +19,7 @@ from odoo.addons.order_bridge.utils.constant import (
     STATE_DELIVERED,
     STATE_NEGOTIATING,
     STATE_READY_FOR_DELIVERY,
+    STATE_REVIEWING,
     STORE_STATE_VALID_CHOICES,
     ORDER_BRIDGE_ALLOWED_STORE_TRANSITIONS,
 )
@@ -255,10 +256,158 @@ class SaleOrder(models.Model):
         client_order_id = getattr(body, 'client_order_id', None)
         if not client_order_id:
             return self.browse()
-        return self.search([
+        found = self.search([
             ('order_bridge_device_id', '=', device.id),
             ('order_bridge_client_order_id', '=', client_order_id),
         ], limit=1)
+        if found:
+            return found
+        link = self.env['order_bridge.client_order'].sudo().search([
+            ('device_id', '=', device.id),
+            ('client_key', '=', client_order_id),
+        ], limit=1)
+        return link.order_id if link else self.browse()
+
+    @api.model
+    def order_bridge_find_open_reviewing(
+        self,
+        device,
+        partner,
+        company,
+        pricelist,
+        payment_method,
+        client_purchase_id=None,
+    ):
+        """Return the newest compatible Tienda Apk order still in review, or empty."""
+        candidates = self.search([
+            ('order_bridge_device_id', '=', device.id),
+            ('partner_id', '=', partner.id),
+            ('company_id', '=', company.id),
+            ('order_bridge_origin', '=', 'app'),
+            ('order_bridge_store_state', '=', STATE_REVIEWING),
+            ('state', '=', 'sale'),
+            ('locked', '=', False),
+            ('pricelist_id', '=', pricelist.id),
+            ('order_bridge_payment_mode', '=', payment_method or 'offline'),
+        ], order='date_order desc, id desc')
+        purchase_id = (client_purchase_id or '').strip() or False
+        for order in candidates:
+            if order._order_bridge_has_open_payment_attempt():
+                continue
+            existing_purchase = (order.order_bridge_purchase_id or '').strip() or False
+            if existing_purchase and purchase_id and existing_purchase != purchase_id:
+                continue
+            return order
+        return self.browse()
+
+    def _order_bridge_has_open_payment_attempt(self):
+        """True when an online payment attempt is still open for this order."""
+        self.ensure_one()
+        if 'payment_gateway.payment.attempt' not in self.env:
+            return False
+        return bool(self.env['payment_gateway.payment.attempt'].sudo().search([
+            ('order_id', '=', self.id),
+            ('state', '=', 'open'),
+        ], limit=1))
+
+    def order_bridge_register_client_key(self, device, client_key):
+        """Link an APK idempotency key to this order (no-op if already linked)."""
+        self.ensure_one()
+        key = (client_key or '').strip()
+        if not key or not device:
+            return self.env['order_bridge.client_order'].browse()
+        ClientOrder = self.env['order_bridge.client_order'].sudo()
+        existing = ClientOrder.search([
+            ('device_id', '=', device.id),
+            ('client_key', '=', key),
+            ('order_id', '=', self.id),
+        ], limit=1)
+        if existing:
+            return existing
+        return ClientOrder.create({
+            'device_id': device.id,
+            'client_key': key,
+            'order_id': self.id,
+        })
+
+    def _order_bridge_mergeable_line_for_product(self, product):
+        """Return an existing product line that can absorb more quantity."""
+        self.ensure_one()
+        lines = self.order_line.filtered(
+            lambda l: l.product_id == product
+            and not l.display_type
+            and not l.is_downpayment
+            and not getattr(l, 'is_reward_line', False)
+        )
+        return lines[:1]
+
+    def order_bridge_append_lines(
+        self,
+        lines,
+        *,
+        device=None,
+        client_key=None,
+        promo_code=None,
+        digital_payment=False,
+        client_purchase_id=None,
+        notify_update=True,
+    ):
+        """Add quantities/lines to this open order and optionally notify Telegram.
+
+        ``lines`` is a sequence of objects/dicts with ``product_id`` and ``qty``
+        (or ``product_uom_qty``).
+        """
+        from odoo.fields import Command
+
+        self.ensure_one()
+        Product = self.env['product.product'].sudo()
+        line_cmds = []
+        for raw in lines:
+            if isinstance(raw, dict):
+                product_id = raw.get('product_id')
+                qty = raw.get('qty', raw.get('product_uom_qty'))
+            else:
+                product_id = getattr(raw, 'product_id', None)
+                qty = getattr(raw, 'qty', None)
+                if qty is None:
+                    qty = getattr(raw, 'product_uom_qty', None)
+            product = Product.browse(product_id).exists()
+            if not product or not qty:
+                continue
+            existing_line = self._order_bridge_mergeable_line_for_product(product)
+            if existing_line:
+                line_cmds.append(Command.update(
+                    existing_line.id,
+                    {'product_uom_qty': existing_line.product_uom_qty + qty},
+                ))
+            else:
+                line_cmds.append(Command.create({
+                    'product_id': product.id,
+                    'product_uom_qty': qty,
+                }))
+        if not line_cmds:
+            return self
+
+        if client_key and device:
+            self.order_bridge_register_client_key(device, client_key)
+
+        vals = {'order_line': line_cmds}
+        purchase_id = (client_purchase_id or '').strip() or False
+        if purchase_id and not self.order_bridge_purchase_id:
+            vals['order_bridge_purchase_id'] = purchase_id
+        if digital_payment and not self.order_bridge_digital_payment:
+            vals['order_bridge_digital_payment'] = True
+
+        self.write(vals)
+
+        if self.order_bridge_promo_code and hasattr(self, '_update_programs_and_rewards'):
+            self._update_programs_and_rewards()
+        elif promo_code and not self.order_bridge_promo_code:
+            self._order_bridge_apply_promo_code(promo_code)
+
+        if notify_update:
+            self._order_bridge_schedule_order_updated_notification()
+        return self
 
     def _order_bridge_schedule_order_created_notification(self):
         """Send Telegram after commit so rolled-back orders do not notify."""
@@ -272,6 +421,24 @@ class SaleOrder(models.Model):
                 order = api.Environment(cr, SUPERUSER_ID, {})['sale.order'].browse(order_id).exists()
                 if order:
                     order.on_event('order_bridge_order_created', None, order)
+
+    def _order_bridge_schedule_order_updated_notification(self):
+        """Send Telegram update after commit when lines were appended."""
+        self.ensure_one()
+        order_id = self.id
+        dbname = self.env.cr.dbname
+
+        @self.env.cr.postcommit.add
+        def _send_order_updated_telegram():
+            from odoo.addons.order_bridge.utils.telegram_client import send_message
+            from odoo.addons.order_bridge.utils.telegram_order_message import (
+                format_order_updated_message,
+            )
+
+            with Registry(dbname).cursor() as cr:
+                order = api.Environment(cr, SUPERUSER_ID, {})['sale.order'].browse(order_id).exists()
+                if order and order.order_bridge_origin == 'app':
+                    send_message(format_order_updated_message(order), order_ref=order.name)
 
     def _order_bridge_reserve_stock_moves(self):
         """Reserve stock moves greedily from sublocations (highest free quantity first)."""

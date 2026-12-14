@@ -130,6 +130,18 @@ def _product_image_urls(product):
     )
 
 
+def _product_template_image_urls(tmpl):
+    """Absolute URLs for the template main image (``product.template`` ``/web/image``)."""
+    if not tmpl.image_1920:
+        return None, None
+    base = _order_bridge_public_base_url()
+    tid = tmpl.id
+    return (
+        f'{base}/web/image/product.template/{tid}/image_512',
+        f'{base}/web/image/product.template/{tid}/image_128',
+    )
+
+
 def categories_list_response(categories):
     rows = [product_category_to_response(c) for c in categories]
     return CategoriesListResponse(items=rows, total=len(rows))
@@ -252,10 +264,13 @@ def product_variant_payload(product, variants=None):
 
 
 def product_to_list_row(product, variants=None):
-    image_url, thumb_url = _product_image_urls(product)
     name, has_variants, attributes, variant_rows = product_variant_payload(
         product, variants=variants,
     )
+    if has_variants:
+        image_url, thumb_url = _product_template_image_urls(product.product_tmpl_id)
+    else:
+        image_url, thumb_url = _product_image_urls(product)
     return ProductListRow(
         id=product.id,
         name=name,

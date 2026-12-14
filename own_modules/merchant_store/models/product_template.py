@@ -97,3 +97,17 @@ class ProductTemplate(models.Model):
                 'title': _('Productos copiados en Markdown'),
             },
         }
+
+    def _can_return_content(self, field_name=None, access_token=None):
+        """Allow public ``/web/image`` for active products of an active merchant."""
+        if field_name in ('image_128', 'image_256', 'image_512'):
+            self.ensure_one()
+            tmpl = self.sudo()
+            merchant = tmpl.merchant_id
+            if merchant:
+                if not (tmpl.sale_ok and tmpl.active and merchant.active):
+                    return False
+                if merchant.company_id != self.env.company:
+                    return False
+                return True
+        return super()._can_return_content(field_name, access_token)

@@ -53,12 +53,32 @@ class ProductTemplate(models.Model):
         return templates
 
     def write(self, vals):
+        newly_visible = self.browse()
         if vals.get('order_bridge_visible'):
             newly_visible = self.filtered(lambda t: not t.order_bridge_visible)
-            res = super().write(vals)
-            for tmpl in newly_visible.filtered('order_bridge_visible'):
+        res = super().write(vals)
+        for tmpl in newly_visible.filtered('order_bridge_visible'):
+            schedule_product_available_push(
+                self.env, tmpl.id, tmpl.company_id.id or None,
+            )
+        # Attributes recreate variants (old ids may be archived); refresh the push route.
+        if 'attribute_line_ids' in vals:
+            for tmpl in self.filtered(
+                lambda t: t.order_bridge_visible and t.sale_ok and t.active,
+            ):
                 schedule_product_available_push(
                     self.env, tmpl.id, tmpl.company_id.id or None,
                 )
-            return res
-        return super().write(vals)
+        return res
+
+    def _can_return_content(self, field_name=None, access_token=None):
+        """Allow public ``/web/image`` for Tienda Apk catalog main product images."""
+        if field_name not in ('image_128', 'image_256', 'image_512'):
+            return super()._can_return_content(field_name, access_token)
+        self.ensure_one()
+        tmpl = self.sudo()
+        if not (tmpl.sale_ok and tmpl.active):
+            return False
+        if tmpl.company_id and tmpl.company_id != self.env.company:
+            return False
+        return bool(tmpl.order_bridge_visible)

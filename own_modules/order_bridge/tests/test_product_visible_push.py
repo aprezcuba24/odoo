@@ -2,9 +2,11 @@
 
 from unittest.mock import MagicMock, patch
 
+from odoo import Command
 from odoo.tests.common import TransactionCase, tagged
 
 from odoo.addons.order_bridge.utils import push_product_message as push_mod
+
 
 
 @tagged('post_install', '-at_install')
@@ -256,3 +258,114 @@ class TestProductVisiblePush(TransactionCase):
         })
         push_mod._dispatch_product_available_push(self.env, tmpl.id, self.company.id)
         mock_send.assert_not_called()
+
+    @patch(
+        'odoo.addons.order_bridge.models.fcm.OrderBridgeFcm.send_to_partner_ids',
+        return_value={'sent_batches': 1, 'token_count': 1},
+    )
+    def test_dispatch_route_uses_lowest_sellable_variant_id(self, mock_send):
+        attr = self.env['product.attribute'].create({
+            'name': 'Color Push Main',
+            'create_variant': 'always',
+        })
+        val_a = self.env['product.attribute.value'].create({
+            'name': 'Rojo Push',
+            'attribute_id': attr.id,
+        })
+        val_b = self.env['product.attribute.value'].create({
+            'name': 'Azul Push',
+            'attribute_id': attr.id,
+        })
+        tmpl = self.env['product.template'].create({
+            'name': 'Camisa Push Variantes',
+            'type': 'consu',
+            'is_storable': True,
+            'sale_ok': True,
+            'list_price': 80.0,
+            'company_id': self.company.id,
+            'order_bridge_visible': True,
+            'attribute_line_ids': [
+                Command.create({
+                    'attribute_id': attr.id,
+                    'value_ids': [Command.set([val_a.id, val_b.id])],
+                }),
+            ],
+        })
+        variants = tmpl.product_variant_ids.sorted('id')
+        self.assertEqual(len(variants), 2)
+        first_v, second_v = variants[0], variants[1]
+        self.env['stock.quant']._update_available_quantity(
+            first_v, self.stock_location, 2.0,
+        )
+        self.env['stock.quant']._update_available_quantity(
+            second_v, self.stock_location, 5.0,
+        )
+
+        push_mod._dispatch_product_available_push(self.env, tmpl.id, self.company.id)
+        mock_send.assert_called_once()
+        data = mock_send.call_args.kwargs['data']
+        self.assertEqual(data['product_id'], str(first_v.id))
+        self.assertEqual(data['route'], f'/{first_v.id}')
+
+    @patch(
+        'odoo.addons.order_bridge.models.fcm.OrderBridgeFcm.send_to_partner_ids',
+        return_value={'sent_batches': 1, 'token_count': 1},
+    )
+    @patch('odoo.addons.order_bridge.utils.push_product_message.api.Environment')
+    @patch('odoo.addons.order_bridge.utils.push_product_message.Registry')
+    def test_attribute_write_reschedules_push_to_new_main_variant(
+        self, mock_registry, mock_environment, mock_send,
+    ):
+        self._clear_pending()
+        tmpl = self.env['product.template'].create({
+            'name': 'Producto Luego Variantes',
+            'type': 'service',
+            'sale_ok': True,
+            'list_price': 30.0,
+            'company_id': self.company.id,
+            'order_bridge_visible': True,
+        })
+        old_variant_id = tmpl.product_variant_id.id
+        self._clear_pending()
+
+        attr = self.env['product.attribute'].create({
+            'name': 'Talla Push Later',
+            'create_variant': 'always',
+        })
+        val_s = self.env['product.attribute.value'].create({
+            'name': 'S Push',
+            'attribute_id': attr.id,
+        })
+        val_m = self.env['product.attribute.value'].create({
+            'name': 'M Push',
+            'attribute_id': attr.id,
+        })
+        tmpl.write({
+            'attribute_line_ids': [
+                Command.create({
+                    'attribute_id': attr.id,
+                    'value_ids': [Command.set([val_s.id, val_m.id])],
+                }),
+            ],
+        })
+        self.assertIn((tmpl.id, self.company.id), self._pending_candidates())
+
+        new_variants = tmpl.product_variant_ids.sorted('id')
+        self.assertEqual(len(new_variants), 2)
+        main_id = new_variants[0].id
+        self.assertNotEqual(main_id, old_variant_id)
+        self.assertNotIn(old_variant_id, new_variants.ids)
+
+        callback = self.env.cr.postcommit._funcs[-1]
+
+        mock_cr = MagicMock()
+        mock_registry.return_value.cursor.return_value.__enter__.return_value = mock_cr
+        mock_registry.return_value.cursor.return_value.__exit__.return_value = False
+        mock_environment.return_value = self.env
+
+        callback()
+        mock_send.assert_called_once()
+        data = mock_send.call_args.kwargs['data']
+        self.assertEqual(data['product_id'], str(main_id))
+        self.assertEqual(data['route'], f'/{main_id}')
+

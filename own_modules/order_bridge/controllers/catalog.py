@@ -69,8 +69,12 @@ class CatalogController(http.Controller):
     @api_access
     def product_detail(self, product_id, product_domain=None, catalog_company=None, **kwargs):
         Product = request.env['product.product'].sudo().with_company(catalog_company)
-        prod = Product.browse(product_id).exists()
-        if not prod or not prod.filtered_domain(product_domain):
+        # exists() ignores active; inactive rows still resolve so push links can fall back.
+        prod = Product.with_context(active_test=False).browse(product_id).exists()
+        if not prod:
+            return api_json_response(SimpleErrorResponse(error='not_found'), 404)
+        archived_fallback = not prod.active
+        if not archived_fallback and not prod.filtered_domain(product_domain):
             return api_json_response(SimpleErrorResponse(error='not_found'), 404)
         stock_installed, warehouse, precision = get_catalog_warehouse(
             request.env, catalog_company
@@ -79,6 +83,8 @@ class CatalogController(http.Controller):
         if client_uses_legacy_flat_variants(
             request.httprequest.headers.get('X-App-Version')
         ):
+            if archived_fallback:
+                return api_json_response(SimpleErrorResponse(error='not_found'), 404)
             available = filter_available_products(
                 prod, stock_installed, warehouse, precision
             )
@@ -92,6 +98,16 @@ class CatalogController(http.Controller):
         available = filter_available_products(
             siblings, stock_installed, warehouse, precision
         )
+        if archived_fallback:
+            if not available:
+                return api_json_response(SimpleErrorResponse(error='not_found'), 404)
+            groups = group_products_by_template(available)
+            if not groups:
+                return api_json_response(SimpleErrorResponse(error='not_found'), 404)
+            representative, variant_list = groups[0]
+            return api_json_response(
+                product_to_detail_response(representative, variants=variant_list),
+            )
         if prod not in available:
             return api_json_response(SimpleErrorResponse(error='not_found'), 404)
         return api_json_response(product_to_detail_response(prod, variants=available))

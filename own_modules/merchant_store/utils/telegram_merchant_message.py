@@ -11,7 +11,7 @@ from odoo.addons.order_bridge.utils.telegram_client import (
 )
 
 
-def format_merchant_order_created_message(order) -> str:
+def _format_merchant_order_message(order, *, title: str) -> str:
     """Construye el texto del mensaje de una suborden de comercio con etiquetas en negrita (*...*)."""
     merchant_name = escape_markdown(order.merchant_id.name or '')
     ref = escape_markdown(order.name or '')
@@ -51,7 +51,7 @@ def format_merchant_order_created_message(order) -> str:
         digital_payment_block = '\n💳 *PAGO DIGITAL*\n'
 
     return (
-        '*🏪 Compra en comercio*\n'
+        f'{title}\n'
         '\n'
         f'*Comercio:* {merchant_name}\n'
         f'*Orden:* {ref}\n'
@@ -69,3 +69,13 @@ def format_merchant_order_created_message(order) -> str:
         f'{messaging_fee_line}\n'
         f'{grand_total_line}'
     )
+
+
+def format_merchant_order_created_message(order) -> str:
+    """Mensaje de Telegram para una suborden de comercio recién creada."""
+    return _format_merchant_order_message(order, title='*🏪 Compra en comercio*')
+
+
+def format_merchant_order_updated_message(order) -> str:
+    """Mensaje de Telegram cuando se agregan productos a una suborden en revisión."""
+    return _format_merchant_order_message(order, title='*🏪 Actualización de orden*')

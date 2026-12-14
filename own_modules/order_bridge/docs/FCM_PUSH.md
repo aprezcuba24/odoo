@@ -61,7 +61,7 @@ Ejemplo mínimo de `data` para abrir un pedido: `{"route": "/orders/42"}`. El pu
 
 ### Push automático «Producto disponible»
 
-Cuando un producto entra en el catálogo de Tienda Apk —al crearse con `order_bridge_visible=True`, al pasar de oculto a visible, o al recuperar stock libre (`free_qty` de `<= 0` a `> 0`) en el almacén de catálogo estando ya visible—, Odoo programa en `postcommit` un push **«Producto disponible»** dirigido solo a los dispositivos con canal `apk` de la compañía del producto. El cuerpo incluye nombre, precio, categoría y un extracto de la descripción de venta, y `data` envía `{"type": "product_available", "product_id": "<id>", "route": "/<id>"}` para abrir el detalle del producto al pulsar la notificación.
+Cuando un producto entra en el catálogo de Tienda Apk —al crearse con `order_bridge_visible=True`, al pasar de oculto a visible, al cambiar atributos/variantes estando ya visible, o al recuperar stock libre (`free_qty` de `<= 0` a `> 0`) en el almacén de catálogo estando ya visible—, Odoo programa en `postcommit` un push **«Producto disponible»** dirigido solo a los dispositivos con canal `apk` de la compañía del producto. El cuerpo incluye nombre, precio, categoría y un extracto de la descripción de venta, y `data` envía `{"type": "product_available", "product_id": "<id>", "route": "/<id>"}` donde `<id>` es la **ficha principal** del catálogo (la variante vendible de menor `id` de la plantilla, la misma que usa el listado), para abrir el detalle al pulsar la notificación.
 
 ### Asistente en la interfaz de Odoo
 
