@@ -87,29 +87,47 @@ class OrdersController(http.Controller):
                 MessageErrorResponse(error='validation', message=str(e)),
                 400,
             )
-        order_vals = {
-            'partner_id': partner.id,
-            'company_id': _catalog_company.id,
-            'pricelist_id': pricelist.id,
-            'order_bridge_origin': 'app',
-            'order_bridge_device_id': device.id,
-            'order_bridge_payment_mode': body.payment_method,
-            'order_bridge_digital_payment': bool(body.digital_payment),
-            'order_line': line_cmds,
-        }
-        if body.client_order_id:
-            order_vals['order_bridge_client_order_id'] = body.client_order_id
-        if body.client_purchase_id:
-            order_vals['order_bridge_purchase_id'] = body.client_purchase_id
-        warehouse = get_order_bridge_warehouse(request.env, _catalog_company)
-        if warehouse:
-            order_vals['warehouse_id'] = warehouse.id
+        open_order = Order.order_bridge_find_open_reviewing(
+            device,
+            partner,
+            _catalog_company,
+            pricelist,
+            body.payment_method,
+            client_purchase_id=body.client_purchase_id,
+        )
         try:
             with request.env.cr.savepoint():
-                create_env = Order
-                if body.promo_code:
-                    create_env = Order.with_context(order_bridge_promo_code=body.promo_code)
-                order = create_env.create(order_vals)
+                if open_order:
+                    order = open_order.order_bridge_append_lines(
+                        body.lines,
+                        device=device,
+                        client_key=body.client_order_id,
+                        promo_code=body.promo_code,
+                        digital_payment=bool(body.digital_payment),
+                        client_purchase_id=body.client_purchase_id,
+                    )
+                else:
+                    order_vals = {
+                        'partner_id': partner.id,
+                        'company_id': _catalog_company.id,
+                        'pricelist_id': pricelist.id,
+                        'order_bridge_origin': 'app',
+                        'order_bridge_device_id': device.id,
+                        'order_bridge_payment_mode': body.payment_method,
+                        'order_bridge_digital_payment': bool(body.digital_payment),
+                        'order_line': line_cmds,
+                    }
+                    if body.client_order_id:
+                        order_vals['order_bridge_client_order_id'] = body.client_order_id
+                    if body.client_purchase_id:
+                        order_vals['order_bridge_purchase_id'] = body.client_purchase_id
+                    warehouse = get_order_bridge_warehouse(request.env, _catalog_company)
+                    if warehouse:
+                        order_vals['warehouse_id'] = warehouse.id
+                    create_env = Order
+                    if body.promo_code:
+                        create_env = Order.with_context(order_bridge_promo_code=body.promo_code)
+                    order = create_env.create(order_vals)
         except UserError as e:
             return api_json_response(
                 MessageErrorResponse(error='validation', message=str(e)),

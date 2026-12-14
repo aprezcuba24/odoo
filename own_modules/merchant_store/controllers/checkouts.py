@@ -38,11 +38,9 @@ class MerchantStoreCheckoutsController(http.Controller):
         checkout_id = body.client_checkout_id
         Order = request.env['sale.order'].sudo()
 
-        existing = Order.search([
-            ('company_id', '=', company.id),
-            ('client_checkout_id', '=', checkout_id),
-            ('merchant_id', '!=', False),
-        ])
+        existing = Order.merchant_store_find_idempotent_checkout(
+            company, partner, checkout_id, device=device,
+        )
         if existing:
             if existing.partner_id != partner:
                 return api_json_response(
@@ -107,11 +105,9 @@ class MerchantStoreCheckoutsController(http.Controller):
                 400,
             )
         except IntegrityError:
-            existing = Order.search([
-                ('company_id', '=', company.id),
-                ('client_checkout_id', '=', checkout_id),
-                ('merchant_id', '!=', False),
-            ])
+            existing = Order.merchant_store_find_idempotent_checkout(
+                company, partner, checkout_id, device=device,
+            )
             if existing and existing.partner_id == partner:
                 return api_json_response(
                     checkout_created_response(existing, checkout_id),

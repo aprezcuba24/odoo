@@ -529,6 +529,8 @@ class TestMerchantStoreApi(HttpCase):
         self.assertEqual(no_addr_res.status_code, 200, no_addr_res.text)
         no_addr_merchant_order = json.loads(no_addr_res.text)['orders'][0]
         self.assertIsNone(no_addr_merchant_order['delivery_address'])
+        # Leave reviewing so the next checkout creates fresh suborders with the new address.
+        self.env['sale.order'].sudo().browse(no_addr_merchant_order['id']).action_order_bridge_negotiate()
 
         # Guardar dirección Tienda Apk del cliente antes de la compra mixta
         municipality = self.env['order_bridge.municipality'].sudo().create({
@@ -678,7 +680,7 @@ class TestMerchantStoreApi(HttpCase):
         self.assertEqual(retry_res_1.status_code, 200, retry_res_1.text)
         self.assertEqual(json.loads(retry_res_1.text)['id'], created_1['id'])
 
-        # 3) Second legacy POST with another client_order_id succeeds (NULL uniqueness).
+        # 3) Second legacy POST with another client_order_id appends to the reviewing order.
         create_res_2 = self.url_open(
             '/api/order_bridge/orders',
             data=json.dumps({
@@ -691,7 +693,12 @@ class TestMerchantStoreApi(HttpCase):
         )
         self.assertEqual(create_res_2.status_code, 200, create_res_2.text)
         created_2 = json.loads(create_res_2.text)
-        self.assertNotEqual(created_2['id'], created_1['id'])
+        self.assertEqual(created_2['id'], created_1['id'])
+        order_1.invalidate_recordset()
+        own_line = order_1.order_line.filtered(
+            lambda l: l.product_id.id == own_variant_id and not l.display_type
+        )
+        self.assertEqual(sum(own_line.mapped('product_uom_qty')), 2.0)
 
         # 4) Legacy POST rejects merchant products with 400.
         bad_res = self.url_open(
@@ -706,7 +713,7 @@ class TestMerchantStoreApi(HttpCase):
         )
         self.assertEqual(bad_res.status_code, 400, bad_res.text)
 
-        # 5) Merchant checkouts (one linked to order 1, one merchant-only).
+        # 5) Merchant checkouts (one linked to order 1, one merchant-only append).
         linked_checkout_res = self.url_open(
             '/api/merchant_store/checkouts',
             data=json.dumps({
@@ -730,8 +737,15 @@ class TestMerchantStoreApi(HttpCase):
             timeout=60,
         )
         self.assertEqual(only_merchant_res.status_code, 200, only_merchant_res.text)
+        only_merchant_data = json.loads(only_merchant_res.text)
+        self.assertEqual(only_merchant_data['orders'][0]['id'], suborder_id)
+        suborder = self.env['sale.order'].sudo().browse(suborder_id)
+        merchant_line = suborder.order_line.filtered(
+            lambda l: l.product_id.id == merchant_variant_id and not l.display_type
+        )
+        self.assertEqual(sum(merchant_line.mapped('product_uom_qty')), 3.0)
 
-        # 6) Legacy GET /api/order_bridge/orders lists only the two own orders.
+        # 6) Legacy GET /api/order_bridge/orders lists only the one own order.
         list_res = self.url_open(
             '/api/order_bridge/orders',
             headers=auth,
@@ -739,14 +753,14 @@ class TestMerchantStoreApi(HttpCase):
         )
         self.assertEqual(list_res.status_code, 200, list_res.text)
         list_data = json.loads(list_res.text)
-        self.assertEqual(list_data['total'], 2)
+        self.assertEqual(list_data['total'], 1)
         items_by_id = {item['id']: item for item in list_data['items']}
-        self.assertEqual(set(items_by_id.keys()), {created_1['id'], created_2['id']})
+        self.assertEqual(set(items_by_id.keys()), {created_1['id']})
         for item in list_data['items']:
             self.assertEqual(set(item.keys()), set(SaleOrderSummary.model_fields.keys()))
         self.assertAlmostEqual(
             items_by_id[created_1['id']]['amount_total'],
-            created_1['amount_total'],
+            created_2['amount_total'],
             places=2,
         )
         self.assertEqual(
@@ -765,6 +779,7 @@ class TestMerchantStoreApi(HttpCase):
         self.assertEqual(set(detail.keys()), set(SaleOrderDetailResponse.model_fields.keys()))
         self.assertEqual(len(detail['lines']), 1)
         self.assertEqual(detail['lines'][0]['product_id'], own_variant_id)
+        self.assertEqual(detail['lines'][0]['qty'], 2.0)
 
         sub_detail_res = self.url_open(
             f'/api/order_bridge/orders/{suborder_id}',

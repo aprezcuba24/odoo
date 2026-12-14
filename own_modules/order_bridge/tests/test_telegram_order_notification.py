@@ -91,6 +91,19 @@ class TestOrderBridgeTelegramOrderNotification(TransactionCase):
         self.assertIn('💳 *PAGO DIGITAL*', text)
 
     @patch('odoo.addons.order_bridge.listeners.order_created_listener.send_message')
+    def test_format_order_updated_message_title(self, _mock_send):
+        from odoo.addons.order_bridge.utils.telegram_order_message import (
+            format_order_updated_message,
+        )
+
+        order = self._create_order_with_snapshot()
+        text = format_order_updated_message(order)
+        self.assertIn('*🛒 Actualización de orden*', text)
+        self.assertNotIn('*🛒 Nueva orden*', text)
+        self.assertIn('*Productos*', text)
+        self.assertIn('*Total:*', text)
+
+    @patch('odoo.addons.order_bridge.listeners.order_created_listener.send_message')
     def test_format_order_created_message_excludes_description_sale(self, _mock_send):
         product = self.env['product.product'].create({
             'name': 'Arroz',

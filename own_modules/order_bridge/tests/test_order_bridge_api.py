@@ -521,6 +521,8 @@ class TestOrderBridgeApi(HttpCase):
         self.assertFalse(omit_body.get('digital_payment'))
         omit_order = self.env['sale.order'].browse(omit_body['id'])
         self.assertFalse(omit_order.order_bridge_digital_payment)
+        # Leave reviewing so the next POST creates a separate order for the flag case.
+        omit_order.action_order_bridge_negotiate()
 
         flagged = self.url_open(
             '/api/order_bridge/orders',
@@ -537,6 +539,8 @@ class TestOrderBridgeApi(HttpCase):
         self.assertTrue(flagged_body.get('digital_payment'))
         flagged_order = self.env['sale.order'].browse(flagged_body['id'])
         self.assertTrue(flagged_order.order_bridge_digital_payment)
+        self.assertNotEqual(flagged_order.id, omit_order.id)
+        flagged_order.action_order_bridge_negotiate()
 
         null_res = self.url_open(
             '/api/order_bridge/orders',
@@ -551,6 +555,7 @@ class TestOrderBridgeApi(HttpCase):
         self.assertEqual(null_res.status_code, 200, null_res.text)
         null_body = json.loads(null_res.text)
         self.assertFalse(null_body.get('digital_payment'))
+        self.assertNotEqual(null_body['id'], flagged_order.id)
 
     def test_orders_post_idempotent_with_client_order_id(self):
         key = str(uuid.uuid4())
@@ -1281,3 +1286,104 @@ class TestOrderBridgeApi(HttpCase):
         self.assertEqual(created_second.get('promo_code'), 'FIRST10')
         self.assertEqual(created_first.get('discount_amount'), 10.0)
         self.assertEqual(created_second.get('discount_amount'), 10.0)
+
+    def test_orders_post_appends_to_reviewing_order(self):
+        from odoo.addons.order_bridge.schemas.responses import OrderCreatedResponse
+
+        key = self._order_bridge_register_device('60011410')
+        product_a = self._order_bridge_create_visible_product('Append A OB', 10.0)
+        product_b = self._order_bridge_create_visible_product('Append B OB', 7.0)
+        auth = {'Authorization': f'Bearer {key}', 'Content-Type': 'application/json'}
+
+        first_client_id = str(uuid.uuid4())
+        first = self.url_open(
+            '/api/order_bridge/orders',
+            data=json.dumps({
+                'client_order_id': first_client_id,
+                'lines': [{'product_id': product_a.id, 'qty': 1}],
+            }),
+            headers=auth,
+            method='POST',
+            timeout=60,
+        )
+        self.assertEqual(first.status_code, 200, first.text)
+        created_first = json.loads(first.text)
+        self.assertEqual(set(created_first.keys()), set(OrderCreatedResponse.model_fields.keys()))
+        self.assertEqual(created_first.get('store_state'), 'reviewing')
+        self.assertEqual(created_first.get('amount_total'), 10.0)
+
+        second_client_id = str(uuid.uuid4())
+        second = self.url_open(
+            '/api/order_bridge/orders',
+            data=json.dumps({
+                'client_order_id': second_client_id,
+                'lines': [
+                    {'product_id': product_a.id, 'qty': 2},
+                    {'product_id': product_b.id, 'qty': 1},
+                ],
+            }),
+            headers=auth,
+            method='POST',
+            timeout=60,
+        )
+        self.assertEqual(second.status_code, 200, second.text)
+        created_second = json.loads(second.text)
+        self.assertEqual(set(created_second.keys()), set(OrderCreatedResponse.model_fields.keys()))
+        self.assertEqual(created_second['id'], created_first['id'])
+        self.assertEqual(created_second.get('amount_total'), 10.0 + 20.0 + 7.0)
+
+        order = self.env['sale.order'].browse(created_first['id'])
+        self.assertEqual(
+            self.env['sale.order'].search_count([
+                ('order_bridge_device_id.device_key', '=', key),
+                ('order_bridge_origin', '=', 'app'),
+            ]),
+            1,
+        )
+        lines_by_product = {
+            line.product_id.id: line.product_uom_qty
+            for line in order.order_line.filtered(lambda l: not l.display_type and l.product_id)
+        }
+        self.assertEqual(lines_by_product[product_a.id], 3.0)
+        self.assertEqual(lines_by_product[product_b.id], 1.0)
+
+        retry = self.url_open(
+            '/api/order_bridge/orders',
+            data=json.dumps({
+                'client_order_id': second_client_id,
+                'lines': [{'product_id': product_b.id, 'qty': 9}],
+            }),
+            headers=auth,
+            method='POST',
+            timeout=60,
+        )
+        self.assertEqual(retry.status_code, 200, retry.text)
+        retry_body = json.loads(retry.text)
+        self.assertEqual(retry_body['id'], created_first['id'])
+        order.invalidate_recordset()
+        self.assertEqual(
+            order.order_line.filtered(lambda l: l.product_id == product_b).product_uom_qty,
+            1.0,
+        )
+
+        order.action_order_bridge_negotiate()
+        third = self.url_open(
+            '/api/order_bridge/orders',
+            data=json.dumps({
+                'client_order_id': str(uuid.uuid4()),
+                'lines': [{'product_id': product_a.id, 'qty': 1}],
+            }),
+            headers=auth,
+            method='POST',
+            timeout=60,
+        )
+        self.assertEqual(third.status_code, 200, third.text)
+        created_third = json.loads(third.text)
+        self.assertNotEqual(created_third['id'], created_first['id'])
+        self.assertEqual(
+            self.env['sale.order'].search_count([
+                ('order_bridge_device_id.device_key', '=', key),
+                ('order_bridge_origin', '=', 'app'),
+            ]),
+            2,
+        )
