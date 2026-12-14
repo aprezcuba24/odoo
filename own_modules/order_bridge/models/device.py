@@ -231,6 +231,18 @@ class OrderBridgeDevice(models.Model):
         return {'device': device, 'created': True, 'partner': partner}
 
     @api.model
+    def order_bridge_apk_partner_ids_for_company(self, company_id):
+        """Return deduplicated partner IDs for APK devices of a company."""
+        if not company_id:
+            return []
+        devices = self.sudo().with_context(active_test=False).search([
+            ('client_channel', '=', 'apk'),
+            ('company_id', '=', int(company_id)),
+            ('partner_id', '!=', False),
+        ])
+        return list(dict.fromkeys(devices.mapped('partner_id').ids))
+
+    @api.model
     def cron_deactivate_inactive_devices(self):
         """Deactivate devices with no activity for N days (system parameter)."""
         ICP = self.env['ir.config_parameter'].sudo()
