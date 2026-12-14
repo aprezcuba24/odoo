@@ -175,6 +175,47 @@ class TestOrderBridgeProductVariants(HttpCase):
         res_404 = self.url_open(f'/api/order_bridge/products/{out_of_stock_v.id}', timeout=60)
         self.assertEqual(res_404.status_code, 404, res_404.text)
 
+    def test_archived_variant_detail_returns_main_catalog_card(self):
+        val_green = self.env['product.attribute.value'].create({
+            'name': 'Verde OB Arch',
+            'attribute_id': self.attr_color.id,
+        })
+        tmpl = self.env['product.template'].create({
+            'name': 'Camisa Archivada OB',
+            'sale_ok': True,
+            'order_bridge_visible': True,
+            'list_price': 35.0,
+            'attribute_line_ids': [
+                Command.create({
+                    'attribute_id': self.attr_color.id,
+                    'value_ids': [Command.set([
+                        self.val_red.id, self.val_blue.id, val_green.id,
+                    ])],
+                }),
+            ],
+        })
+        variants = tmpl.product_variant_ids.sorted('id')
+        self.assertEqual(len(variants), 3)
+        archived_v = variants[0]
+        remaining = variants[1:]
+        # Force archive (unlink would remove the row; push links may still point here).
+        archived_v.action_archive()
+        self.assertFalse(archived_v.active)
+        self.assertTrue(all(remaining.mapped('active')))
+
+        detail_res = self.url_open(
+            f'/api/order_bridge/products/{archived_v.id}',
+            timeout=60,
+        )
+        self.assertEqual(detail_res.status_code, 200, detail_res.text)
+        detail = json.loads(detail_res.text)
+        self.assertEqual(detail['id'], remaining[0].id)
+        self.assertTrue(detail['has_variants'])
+        self.assertEqual(
+            [v['id'] for v in detail['variants']],
+            remaining.ids,
+        )
+
     def test_client_version_legacy_flat_variants_parser(self):
         self.assertEqual(parse_app_version('1.0.15'), (1, 0, 15))
         self.assertEqual(parse_app_version('1.0.15 apk'), (1, 0, 15))

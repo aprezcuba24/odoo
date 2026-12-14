@@ -14,6 +14,8 @@ from odoo.addons.order_bridge.utils.order_stock import (
     filter_available_products,
     get_catalog_warehouse,
 )
+from odoo.addons.order_bridge.utils.serialization import group_products_by_template
+
 
 _logger = logging.getLogger(__name__)
 
@@ -112,11 +114,15 @@ def _dispatch_product_available_push(env, template_id: int, company_id: int | No
         if not partner_ids:
             continue
 
-        representative = available.sorted('id')[0]
+        # Same representative as the catalog list row (lowest sellable variant id).
+        groups = group_products_by_template(available)
+        if not groups:
+            continue
+        representative, variant_list = groups[0]
         title, body, data = format_product_available_push(
             template.with_company(company),
             representative,
-            variants=available,
+            variants=variant_list,
         )
         try:
             Fcm.send_to_partner_ids(
