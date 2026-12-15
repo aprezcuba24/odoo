@@ -108,6 +108,9 @@
                 <field name="site_id"/>
                 <filter name="done" string="Hechas" domain="[('state', '=', 'done')]"/>
                 <filter name="failed" string="Fallidas" domain="[('state', '=', 'failed')]"/>
+                <group>
+                    <filter name="group_by_site" string="Sitio" context="{'group_by': 'site_id'}"/>
+                </group>
             </search>
         </field>
     </record>

@@ -14,4 +14,12 @@
         action="action_competitor_watch_site"
         sequence="10"
         groups="competitor_watch.group_competitor_watch_user,base.group_system"/>
+
+    <menuitem
+        id="menu_competitor_watch_analysis"
+        name="Análisis"
+        parent="menu_competitor_watch_root"
+        action="action_competitor_watch_report"
+        sequence="20"
+        groups="competitor_watch.group_competitor_watch_user,base.group_system"/>
 </odoo>

@@ -5,3 +5,4 @@ from . import test_competitor_watch_site
 from . import test_competitor_watch_run
 from . import test_competitor_watch_equivalence
 from . import test_competitor_watch_comparison
+from . import test_competitor_watch_analysis
