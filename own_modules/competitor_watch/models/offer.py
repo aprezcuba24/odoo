@@ -53,6 +53,41 @@ class CompetitorWatchOffer(models.Model):
         string='Motivo',
         readonly=True,
     )
+    own_price = fields.Float(
+        related='equivalence_id.own_price',
+        string='Precio propio',
+        readonly=True,
+    )
+    own_cost = fields.Float(
+        related='equivalence_id.own_cost',
+        string='Costo',
+        readonly=True,
+    )
+    own_currency = fields.Char(
+        related='equivalence_id.own_currency',
+        string='Moneda propia',
+        readonly=True,
+    )
+    margin_percent = fields.Float(
+        related='equivalence_id.margin_percent',
+        string='Margen actual',
+        readonly=True,
+    )
+    margin_percent_defined = fields.Boolean(
+        related='equivalence_id.margin_percent_defined',
+        string='Margen actual definido',
+        readonly=True,
+    )
+    competitor_margin_percent = fields.Float(
+        related='equivalence_id.competitor_margin_percent',
+        string='Margen al precio competidor',
+        readonly=True,
+    )
+    competitor_margin_defined = fields.Boolean(
+        related='equivalence_id.competitor_margin_defined',
+        string='Margen competidor definido',
+        readonly=True,
+    )
 
     _offer_external_id_uniq = models.Constraint(
         'unique(report_id, external_id)',

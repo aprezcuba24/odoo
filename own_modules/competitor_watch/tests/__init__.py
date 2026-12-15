@@ -4,3 +4,4 @@ from . import test_competitor_watch_scaffold
 from . import test_competitor_watch_site
 from . import test_competitor_watch_run
 from . import test_competitor_watch_equivalence
+from . import test_competitor_watch_comparison

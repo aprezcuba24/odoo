@@ -59,11 +59,91 @@ class CompetitorWatchEquivalence(models.Model):
         required=True,
         default='manual',
     )
+    own_price = fields.Float(
+        string='Precio propio',
+        digits=(16, 4),
+        readonly=True,
+        copy=False,
+    )
+    own_cost = fields.Float(
+        string='Costo',
+        digits=(16, 4),
+        readonly=True,
+        copy=False,
+    )
+    own_currency = fields.Char(
+        string='Moneda propia',
+        size=8,
+        readonly=True,
+        copy=False,
+    )
+    margin_percent = fields.Float(
+        string='Margen actual',
+        digits=(16, 4),
+        readonly=True,
+        copy=False,
+    )
+    margin_percent_defined = fields.Boolean(
+        string='Margen actual definido',
+        readonly=True,
+        copy=False,
+        default=False,
+    )
+    competitor_margin_percent = fields.Float(
+        string='Margen al precio competidor',
+        digits=(16, 4),
+        readonly=True,
+        copy=False,
+    )
+    competitor_margin_defined = fields.Boolean(
+        string='Margen competidor definido',
+        readonly=True,
+        copy=False,
+        default=False,
+    )
 
     _equivalence_offer_uniq = models.Constraint(
         'unique(offer_id)',
         'Cada oferta solo puede tener una equivalencia.',
     )
+
+    @api.model
+    def _cleared_comparison_vals(self):
+        return {
+            'own_price': 0.0,
+            'own_cost': 0.0,
+            'own_currency': False,
+            'margin_percent': 0.0,
+            'margin_percent_defined': False,
+            'competitor_margin_percent': 0.0,
+            'competitor_margin_defined': False,
+        }
+
+    @api.model
+    def _compute_comparison_vals(self, product, company, offer):
+        """Freeze price, cost and margins at confirmation time. Does not write the product."""
+        product = product.with_company(company)
+        own_price = product.lst_price
+        own_cost = product.standard_price
+        own_currency = (company.currency_id.name or '').strip().upper() or False
+        vals = {
+            'own_price': own_price,
+            'own_cost': own_cost,
+            'own_currency': own_currency,
+            'margin_percent': 0.0,
+            'margin_percent_defined': False,
+            'competitor_margin_percent': 0.0,
+            'competitor_margin_defined': False,
+        }
+        if own_cost > 0 and own_price > 0:
+            vals['margin_percent'] = (own_price - own_cost) / own_price
+            vals['margin_percent_defined'] = True
+        offer_currency = (offer.currency or '').strip().upper()
+        same_currency = bool(own_currency and offer_currency == own_currency)
+        if same_currency and own_cost > 0 and offer.price > 0:
+            vals['competitor_margin_percent'] = (offer.price - own_cost) / offer.price
+            vals['competitor_margin_defined'] = True
+        return vals
 
     @api.model
     def _eligible_product_domain(self, company):
@@ -172,14 +252,17 @@ class CompetitorWatchEquivalence(models.Model):
             if not product or not reason:
                 continue
             state = 'confirmed' if reason == 'reused' else 'suggested'
-            vals_list.append({
+            vals = {
                 'offer_id': offer.id,
                 'company_id': offer.company_id.id,
                 'product_id': product.id,
                 'suggested_product_id': product.id,
                 'state': state,
                 'reason': reason,
-            })
+            }
+            if state == 'confirmed':
+                vals.update(self._compute_comparison_vals(product, offer.company_id, offer))
+            vals_list.append(vals)
         if not vals_list:
             return self.browse()
         equivalences = self.create(vals_list)
@@ -197,11 +280,13 @@ class CompetitorWatchEquivalence(models.Model):
             remaining = self - to_demote
             result = True
             if to_demote:
-                demote_vals = dict(vals, state='suggested')
+                demote_vals = dict(vals, state='suggested', **self._cleared_comparison_vals())
                 result = super(CompetitorWatchEquivalence, to_demote).write(demote_vals)
             if remaining:
                 result = super(CompetitorWatchEquivalence, remaining).write(vals) and result
             return result
+        if vals.get('state') in ('suggested', 'rejected'):
+            vals = {**vals, **self._cleared_comparison_vals()}
         return super().write(vals)
 
     def action_confirm(self):
@@ -213,12 +298,16 @@ class CompetitorWatchEquivalence(models.Model):
                     _('El producto «%(product)s» no es elegible para esta compañía.')
                     % {'product': eq.product_id.display_name}
                 )
+            if eq.state == 'confirmed':
+                continue
             reason = eq.reason
             if not eq.suggested_product_id or eq.product_id != eq.suggested_product_id:
                 reason = 'manual'
+            freeze = self._compute_comparison_vals(eq.product_id, eq.company_id, eq.offer_id)
             eq.write({
                 'state': 'confirmed',
                 'reason': reason,
+                **freeze,
             })
         return True
 

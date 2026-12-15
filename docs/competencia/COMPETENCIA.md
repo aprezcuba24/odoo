@@ -105,9 +105,9 @@ Escribir precios, confirmar equivalencias solo, corridas programadas o repetidas
 - [x] **2. Sitio.** Alta del sitio con compañía, nombre, URL, código de adaptador, activo y mapa de metadatos (sin esquema de claves aún). Regla multi-compañía. Listado y formulario solo en este módulo. Plan: [`02-sitio.md`](02-sitio.md).
 - [x] **3. Corrida y ofertas.** El personal lanza la corrida a mano. Contrato del adaptador (incluye declaración de metadatos), registro, reporte y ofertas normalizadas. El contrato no elige HTML ni API. Una corrida nueva no borra las anteriores. Se prueba con el adaptador de fixture, que declara una lista vacía de metadatos. No toca productos propios. Plan: [`03-corrida-y-ofertas.md`](03-corrida-y-ofertas.md).
 - [x] **4. Equivalencias.** Sugerencia por código de barras, referencia o nombre, y confirmación o rechazo del personal. Sin confirmación no hay comparación. La equivalencia se puede reutilizar en el reporte siguiente. Plan: [`04-equivalencias.md`](04-equivalencias.md).
-- [ ] **5. Comparación.** En el reporte: precio propio, precio competidor, costo, margen actual y margen si se iguala el precio ajeno, congelados en ese momento. Misma moneda. No escribe precios.
+- [x] **5. Comparación.** En el reporte: precio propio, precio competidor, costo, margen actual y margen si se iguala el precio ajeno, congelados en ese momento. Misma moneda. No escribe precios. Plan: [`05-comparacion.md`](05-comparacion.md).
 - [ ] **6. Pantalla de análisis.** Listado de reportes de la compañía, filtrable por sitio, para abrir uno pasado o el último y decidir si bajar el precio.
 
 ## Siguiente paso
 
-Abrir el **punto 5** con un plan corto en `docs/competencia/05-comparacion.md`.
+Abrir el **punto 6** con un plan corto en `docs/competencia/06-pantalla-analisis.md`.
