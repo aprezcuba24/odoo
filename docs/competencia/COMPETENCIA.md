@@ -99,7 +99,7 @@ Escribir precios, confirmar equivalencias solo, corridas programadas o repetidas
 ## Checklist
 
 - [x] **0. Este documento.** `docs/competencia/COMPETENCIA.md`.
-- [ ] **1. Módulo vacío.** `competitor_watch` instalable, menú raíz, seguridad y app opcional por compañía. Sin modelos de negocio. El resto de los módulos no cambia su comportamiento.
+- [x] **1. Módulo vacío.** `competitor_watch` instalable, menú raíz, seguridad y app opcional por compañía. Sin modelos de negocio. El resto de los módulos no cambia su comportamiento. Plan: [`01-modulo-vacio.md`](01-modulo-vacio.md).
 - [ ] **2. Sitio.** Alta del sitio con compañía, nombre, URL, código de adaptador y activo. Regla multi-compañía. Listado y formulario solo en este módulo.
 - [ ] **3. Corrida y ofertas.** El personal lanza la corrida a mano. Contrato del adaptador, registro, reporte y ofertas normalizadas. El contrato no elige HTML ni API. Una corrida nueva no borra las anteriores. Se prueba con el adaptador de fixture. No toca productos propios.
 - [ ] **4. Equivalencias.** Sugerencia por código de barras, referencia o nombre, y confirmación o rechazo del personal. Sin confirmación no hay comparación. La equivalencia se puede reutilizar en el reporte siguiente.
@@ -108,4 +108,4 @@ Escribir precios, confirmar equivalencias solo, corridas programadas o repetidas
 
 ## Siguiente paso
 
-Abrir el **punto 1** con un plan corto en `docs/competencia/01-modulo-vacio.md`.
+Abrir el **punto 2** con un plan corto en `docs/competencia/02-sitio.md`.

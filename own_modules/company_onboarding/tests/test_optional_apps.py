@@ -16,6 +16,9 @@ class TestOptionalApps(TransactionCase):
         cls.optional_app_merchant_store = cls.env.ref(
             'company_onboarding.optional_app_merchant_store',
         )
+        cls.optional_app_competitor_watch = cls.env.ref(
+            'company_onboarding.optional_app_competitor_watch',
+        )
         cls.admin = cls.env.ref('base.user_admin')
         cls.company = cls.env['res.company'].sudo().create({
             'name': 'Optional Apps Co',
@@ -30,6 +33,13 @@ class TestOptionalApps(TransactionCase):
         self.assertFalse(self.company.has_optional_app('merchant_store'))
         self.assertNotIn(
             self.optional_app_merchant_store,
+            self.company.optional_app_ids,
+        )
+
+    def test_competitor_watch_off_by_default(self):
+        self.assertFalse(self.company.has_optional_app('competitor_watch'))
+        self.assertNotIn(
+            self.optional_app_competitor_watch,
             self.company.optional_app_ids,
         )
 
@@ -131,3 +141,25 @@ class TestOptionalApps(TransactionCase):
         })
         visible_on = Menu._visible_menu_ids(debug=False)
         self.assertIn(menu.id, visible_on)
+
+    def test_competitor_watch_root_hidden_until_app_enabled(self):
+        menu = self.env.ref(
+            'competitor_watch.menu_competitor_watch_root',
+            raise_if_not_found=False,
+        )
+        if not menu:
+            self.skipTest('competitor_watch not installed')
+
+        self.company.with_user(self.admin).action_enter_company()
+        Menu = self.env(user=self.admin)['ir.ui.menu'].with_context(
+            allowed_company_ids=[self.company.id],
+        )
+
+        hidden_off = Menu._optional_app_hidden_menu_ids()
+        self.assertIn(menu.id, hidden_off)
+
+        self.company.sudo().write({
+            'optional_app_ids': [Command.link(self.optional_app_competitor_watch.id)],
+        })
+        hidden_on = Menu._optional_app_hidden_menu_ids()
+        self.assertNotIn(menu.id, hidden_on)
