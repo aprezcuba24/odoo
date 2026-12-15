@@ -207,6 +207,7 @@ class CompetitorWatchSite(models.Model):
         if offer_vals_list:
             self.env['competitor_watch.offer'].create(offer_vals_list)
             self.env['competitor_watch.equivalence'].assign_for_report(report)
+        report._build_category_summaries()
         return self._action_open_report(report)
 
     def _action_open_report(self, report):
@@ -326,6 +327,14 @@ class CompetitorWatchSite(models.Model):
             if barcode:
                 barcode = str(barcode).strip() or False
 
+            category_external_id = raw.get('category_external_id') or False
+            if category_external_id:
+                category_external_id = str(category_external_id).strip() or False
+
+            category_name = raw.get('category_name') or False
+            if category_name:
+                category_name = str(category_name).strip() or False
+
             vals_list.append({
                 'report_id': report.id,
                 'company_id': report.company_id.id,
@@ -335,5 +344,7 @@ class CompetitorWatchSite(models.Model):
                 'external_id': external_id,
                 'url': url,
                 'barcode': barcode,
+                'category_external_id': category_external_id,
+                'category_name': category_name,
             })
         return vals_list

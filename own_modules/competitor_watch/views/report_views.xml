@@ -29,7 +29,10 @@
                 <sheet>
                     <div class="oe_button_box" name="button_box">
                         <button name="action_open_offers" type="object" class="oe_stat_button" icon="fa-tags">
-                            <field name="offer_count" widget="statinfo" string="Ofertas"/>
+                            <field name="offer_count" widget="statinfo" string="Competencia"/>
+                        </button>
+                        <button name="action_open_own_products" type="object" class="oe_stat_button" icon="fa-cube">
+                            <field name="own_product_count" widget="statinfo" string="Mi negocio"/>
                         </button>
                     </div>
                     <div class="oe_title">
@@ -47,6 +50,7 @@
                         <group>
                             <field name="company_id" groups="base.group_multi_company" readonly="1"/>
                             <field name="offer_count" readonly="1"/>
+                            <field name="own_product_count" readonly="1"/>
                         </group>
                     </group>
                     <group string="Error" invisible="state != 'failed'">
@@ -57,10 +61,11 @@
                             <field name="offer_ids">
                                 <list create="false" delete="false" editable="bottom">
                                     <field name="name" readonly="1"/>
-                                    <field name="external_id" readonly="1"/>
+                                    <field name="category_name" optional="show" readonly="1"/>
+                                    <field name="external_id" readonly="1" optional="hide"/>
                                     <field name="price" string="Precio competidor" readonly="1"/>
                                     <field name="currency" readonly="1"/>
-                                    <field name="barcode" optional="show" readonly="1"/>
+                                    <field name="barcode" optional="hide" readonly="1"/>
                                     <field name="url" optional="hide" readonly="1"/>
                                     <field name="company_id" column_invisible="1"/>
                                     <field name="product_id"
@@ -90,6 +95,20 @@
                                     <button name="action_reject_equivalence" type="object"
                                         string="Rechazar" icon="fa-times"
                                         title="Rechazar equivalencia"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Categorías" name="categories">
+                            <field name="category_summary_ids">
+                                <list create="false" delete="false">
+                                    <field name="competitor_category_name" readonly="1"/>
+                                    <field name="competitor_count" readonly="1"/>
+                                    <field name="own_categ_id" readonly="1"/>
+                                    <field name="own_count" readonly="1"/>
+                                    <field name="match_state" widget="badge"
+                                        decoration-success="match_state == 'matched'"
+                                        decoration-muted="match_state == 'unmatched'"
+                                        readonly="1"/>
                                 </list>
                             </field>
                         </page>

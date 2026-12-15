@@ -31,5 +31,7 @@ class BaseAdapter:
         - ``external_id`` (str, non-empty, unique within the list)
         - ``url`` (str, optional)
         - ``barcode`` (str, optional)
+        - ``category_external_id`` (str, optional)
+        - ``category_name`` (str, optional)
         """
         raise NotImplementedError

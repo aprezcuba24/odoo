@@ -4,3 +4,4 @@ from . import site
 from . import report
 from . import offer
 from . import equivalence
+from . import category_summary

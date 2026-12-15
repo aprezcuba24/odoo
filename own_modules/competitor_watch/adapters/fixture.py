@@ -31,6 +31,8 @@ class FixtureAdapter(BaseAdapter):
                 'external_id': 'fix-arroz',
                 'url': f'{base_url}/p/fix-arroz',
                 'barcode': '8500000000017',
+                'category_external_id': 'fix-granos',
+                'category_name': 'Granos',
             },
             {
                 'name': 'Aceite 1 L',
@@ -39,5 +41,7 @@ class FixtureAdapter(BaseAdapter):
                 'external_id': 'fix-aceite',
                 'url': f'{base_url}/p/fix-aceite',
                 'barcode': False,
+                'category_external_id': 'fix-aceites',
+                'category_name': 'Aceites',
             },
         ]

@@ -2,7 +2,7 @@
 
 {
     'name': 'Competencia',
-    'version': '19.0.1.7.0',
+    'version': '19.0.1.8.0',
     'category': 'Ventas/Ventas',
     'summary': 'Comparar precios de la competencia con el catálogo propio y el margen.',
     'description': """

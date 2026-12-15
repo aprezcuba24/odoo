@@ -92,14 +92,38 @@ class ElyerroAdapter(BaseAdapter):
         if not isinstance(products, list):
             raise AdapterError('products.products no es una lista.')
 
+        categories_by_id = self._categories_by_id(products_block.get('categories'))
+
         offers = []
         for raw in products:
-            offer = self._map_product(raw, business_slug, currency)
+            offer = self._map_product(raw, business_slug, currency, categories_by_id)
             if offer:
                 offers.append(offer)
         return offers
 
-    def _map_product(self, raw, business_slug, currency):
+    @staticmethod
+    def _categories_by_id(raw_categories):
+        by_id = {}
+        if not isinstance(raw_categories, list):
+            return by_id
+        for raw in raw_categories:
+            if not isinstance(raw, dict):
+                continue
+            cat_id = raw.get('_id')
+            if cat_id in (None, False, ''):
+                continue
+            cat_id = str(cat_id).strip()
+            if not cat_id:
+                continue
+            name = raw.get('category') or raw.get('name') or ''
+            if isinstance(name, str):
+                name = name.strip()
+            else:
+                name = str(name).strip() if name else ''
+            by_id[cat_id] = name
+        return by_id
+
+    def _map_product(self, raw, business_slug, currency, categories_by_id):
         if not isinstance(raw, dict):
             return None
         if raw.get('soldOut'):
@@ -133,12 +157,23 @@ class ElyerroAdapter(BaseAdapter):
         if slug:
             product_url = f'{_PUBLIC_BASE}/{business_slug}/product/{slug}'
 
+        category_external_id = raw.get('category')
+        if category_external_id in (None, False, ''):
+            category_external_id = False
+        else:
+            category_external_id = str(category_external_id).strip() or False
+        category_name = False
+        if category_external_id:
+            category_name = categories_by_id.get(category_external_id) or False
+
         return {
             'name': name,
             'price': price,
             'currency': currency,
             'external_id': external_id,
             'url': product_url,
+            'category_external_id': category_external_id,
+            'category_name': category_name,
         }
 
     @staticmethod

@@ -93,6 +93,8 @@ class TestCompetitorWatchElyerro(TransactionCase):
             'https://elyerromenu.com/b/l-and-g-bodegon/product/arroz-1-kg',
         )
         self.assertNotIn('barcode', offer)
+        self.assertFalse(offer.get('category_external_id'))
+        self.assertFalse(offer.get('category_name'))
 
     def test_uses_offer_price_when_in_offer(self):
         adapter = ElyerroAdapter()

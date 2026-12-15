@@ -30,6 +30,8 @@ class CompetitorWatchOffer(models.Model):
     url = fields.Char(string='URL')
     external_id = fields.Char(string='Identificador externo', required=True, index=True)
     barcode = fields.Char(string='Código de barras')
+    category_external_id = fields.Char(string='Categoría externa', index=True)
+    category_name = fields.Char(string='Categoría')
     equivalence_id = fields.Many2one(
         'competitor_watch.equivalence',
         string='Equivalencia',
@@ -181,6 +183,10 @@ class CompetitorWatchOffer(models.Model):
             vals['barcode'] = str(vals['barcode']).strip()
         if 'name' in vals and vals['name']:
             vals['name'] = str(vals['name']).strip()
+        if 'category_external_id' in vals and vals['category_external_id']:
+            vals['category_external_id'] = str(vals['category_external_id']).strip()
+        if 'category_name' in vals and vals['category_name']:
+            vals['category_name'] = str(vals['category_name']).strip()
 
     @api.constrains('price')
     def _check_price(self):
