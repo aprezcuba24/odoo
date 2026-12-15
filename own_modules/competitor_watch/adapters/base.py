@@ -16,7 +16,10 @@ class BaseAdapter:
     """Contract: declare metadata keys and return normalized offers."""
 
     code = ''
+    label = ''
     required_metadata_keys = ()
+    # HTML shown in the site form when this adapter is selected.
+    setup_help = ''
 
     def fetch_offers(self, site):
         """Return a list of offer dicts for ``site``.

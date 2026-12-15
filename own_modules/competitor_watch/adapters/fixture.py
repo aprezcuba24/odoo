@@ -9,7 +9,17 @@ class FixtureAdapter(BaseAdapter):
     """Fixed offers, no network. Declares no required metadata keys."""
 
     code = 'fixture'
+    label = 'Fixture (prueba)'
     required_metadata_keys = ()
+    setup_help = (
+        '<p><b>Fixture</b> no llama a la red: siempre devuelve dos ofertas de prueba '
+        '(Arroz 1&nbsp;kg y Aceite 1&nbsp;L).</p>'
+        '<ul>'
+        '<li><b>URL</b>: cualquier dirección <code>http://</code> o <code>https://</code> '
+        '(solo referencia; no se consulta).</li>'
+        '<li><b>Metadatos</b>: déjelos vacíos. Este adaptador no exige claves.</li>'
+        '</ul>'
+    )
 
     def fetch_offers(self, site):
         base_url = (site.url or '').rstrip('/')

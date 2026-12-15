@@ -125,6 +125,26 @@ class TestCompetitorWatchSite(TransactionCase):
         with self.assertRaises(ValidationError):
             site.write({'adapter_code': '   '})
 
+    def test_adapter_selection_and_setup_help(self):
+        Site = self.env['competitor_watch.site']
+        selection = dict(Site._selection_adapter_code())
+        self.assertIn('fixture', selection)
+        self.assertIn('elyerro', selection)
+        self.assertEqual(selection['fixture'], 'Fixture (prueba)')
+        self.assertEqual(selection['elyerro'], 'El Yerro')
+
+        site = Site.with_company(self.company_a).create({
+            'name': 'Con ayuda',
+            'url': 'https://elyerromenu.com/b/l-and-g-bodegon',
+            'adapter_code': 'elyerro',
+        })
+        self.assertIn('business_slug', site.adapter_setup_help)
+        self.assertIn('l-and-g-bodegon', site.adapter_setup_help)
+
+        site.adapter_code = 'fixture'
+        self.assertIn('Metadatos', site.adapter_setup_help)
+        self.assertNotIn('business_slug', site.adapter_setup_help)
+
     def test_company_isolation_search_and_browse(self):
         Site = self.env['competitor_watch.site']
         site_a = Site.create({

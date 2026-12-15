@@ -96,7 +96,7 @@ flowchart LR
 
 ## Fuera de estas fases
 
-Escribir precios, confirmar equivalencias solo, corridas programadas o repetidas solas, login en la tienda ajena, Playwright, alertas, gráficos sobre la serie, conversión de moneda, API para la app, y cualquier adaptador de un sitio real. Esos adaptadores, y si leen HTML o la API pública del frontend, se agregan como puntos nuevos cuando se nombre el sitio. Los reportes históricos sí entran: sin ellos no hay serie que analizar después.
+Escribir precios, confirmar equivalencias solo, corridas programadas o repetidas solas, login en la tienda ajena, Playwright, alertas, gráficos sobre la serie, conversión de moneda, API para la app, y adaptadores de otros sitios reales. El de El Yerro ya entra (punto 7). Otros se agregan como puntos nuevos cuando se nombre el sitio. Los reportes históricos sí entran: sin ellos no hay serie que analizar después.
 
 ## Checklist
 
@@ -107,7 +107,8 @@ Escribir precios, confirmar equivalencias solo, corridas programadas o repetidas
 - [x] **4. Equivalencias.** Sugerencia por código de barras, referencia o nombre, y confirmación o rechazo del personal. Sin confirmación no hay comparación. La equivalencia se puede reutilizar en el reporte siguiente. Plan: [`04-equivalencias.md`](04-equivalencias.md).
 - [x] **5. Comparación.** En el reporte: precio propio, precio competidor, costo, margen actual y margen si se iguala el precio ajeno, congelados en ese momento. Misma moneda. No escribe precios. Plan: [`05-comparacion.md`](05-comparacion.md).
 - [x] **6. Pantalla de análisis.** Listado de reportes de la compañía, filtrable por sitio, para abrir uno pasado o el último y decidir si bajar el precio. Plan: [`06-pantalla-analisis.md`](06-pantalla-analisis.md).
+- [x] **7. Adaptador El Yerro.** Un adaptador `elyerro` lee el catálogo público por REST (`/b/api/{business_slug}/home?view=full`). El negocio va en metadatos (`business_slug`); varios sitios pueden compartir el adaptador. Sin scrapear HTML. Plan: [`07-adaptador-elyerro.md`](07-adaptador-elyerro.md).
 
 ## Siguiente paso
 
-Estas fases quedan hechas. Los adaptadores de sitios reales (y si leen HTML o la API pública del frontend) se agregan como puntos nuevos cuando se nombre el sitio.
+El núcleo y el primer adaptador real (El Yerro) quedan hechos. Otros sitios se agregan como puntos nuevos cuando se nombren.

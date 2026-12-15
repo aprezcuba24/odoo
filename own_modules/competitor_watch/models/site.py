@@ -5,7 +5,7 @@ import json
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
-from odoo.addons.competitor_watch.adapters import get_adapter
+from odoo.addons.competitor_watch.adapters import ADAPTERS, get_adapter
 
 
 class CompetitorWatchSite(models.Model):
@@ -24,7 +24,17 @@ class CompetitorWatchSite(models.Model):
         default=lambda self: self.env.company,
     )
     url = fields.Char(string='URL', required=True)
-    adapter_code = fields.Char(string='Código de adaptador', required=True, index=True)
+    adapter_code = fields.Selection(
+        selection='_selection_adapter_code',
+        string='Adaptador',
+        required=True,
+        index=True,
+    )
+    adapter_setup_help = fields.Html(
+        string='Cómo configurar el adaptador',
+        compute='_compute_adapter_setup_help',
+        sanitize=True,
+    )
     active = fields.Boolean(default=True)
     metadata = fields.Json(
         string='Metadatos',
@@ -51,6 +61,23 @@ class CompetitorWatchSite(models.Model):
         string='Nº corridas',
         compute='_compute_report_count',
     )
+
+    @api.model
+    def _selection_adapter_code(self):
+        items = []
+        for code, adapter_cls in sorted(ADAPTERS.items()):
+            label = (getattr(adapter_cls, 'label', None) or '').strip() or code
+            items.append((code, label))
+        return items
+
+    @api.depends('adapter_code')
+    def _compute_adapter_setup_help(self):
+        for site in self:
+            adapter_cls = ADAPTERS.get((site.adapter_code or '').strip())
+            help_html = ''
+            if adapter_cls is not None:
+                help_html = (getattr(adapter_cls, 'setup_help', None) or '').strip()
+            site.adapter_setup_help = help_html or False
 
     @api.depends('report_ids')
     def _compute_report_count(self):

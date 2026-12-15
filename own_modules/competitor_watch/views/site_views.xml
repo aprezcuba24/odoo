@@ -41,13 +41,16 @@
                     <group>
                         <group>
                             <field name="url" placeholder="https://ejemplo.com"/>
-                            <field name="adapter_code" placeholder="codigo_adaptador"/>
+                            <field name="adapter_code"/>
                             <field name="active" widget="boolean_toggle" string="Activo"/>
                         </group>
                         <group>
                             <field name="company_id" groups="base.group_multi_company"/>
                         </group>
                     </group>
+                    <div class="alert alert-info" role="status" invisible="not adapter_setup_help">
+                        <field name="adapter_setup_help" nolabel="1" readonly="1"/>
+                    </div>
                     <group string="Metadatos del adaptador">
                         <field name="metadata_text" widget="text" nolabel="1" colspan="2"
                             placeholder="{}"/>
