@@ -2,8 +2,10 @@
 
 import json
 
-from odoo import api, fields, models
-from odoo.exceptions import ValidationError
+from odoo import _, api, fields, models
+from odoo.exceptions import UserError, ValidationError
+
+from odoo.addons.competitor_watch.adapters import get_adapter
 
 
 class CompetitorWatchSite(models.Model):
@@ -40,6 +42,20 @@ class CompetitorWatchSite(models.Model):
             'o quedar vacío. No incluir credenciales, tokens ni datos de login.'
         ),
     )
+    report_ids = fields.One2many(
+        'competitor_watch.report',
+        'site_id',
+        string='Corridas',
+    )
+    report_count = fields.Integer(
+        string='Nº corridas',
+        compute='_compute_report_count',
+    )
+
+    @api.depends('report_ids')
+    def _compute_report_count(self):
+        for site in self:
+            site.report_count = len(site.report_ids)
 
     @api.depends('metadata')
     def _compute_metadata_text(self):
@@ -120,3 +136,176 @@ class CompetitorWatchSite(models.Model):
                 vals['metadata'] = False
             else:
                 self._validate_metadata_value(value)
+
+    def action_open_reports(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Corridas',
+            'res_model': 'competitor_watch.report',
+            'view_mode': 'list,form',
+            'domain': [('site_id', '=', self.id)],
+            'context': {
+                'default_site_id': self.id,
+                'default_company_id': self.company_id.id,
+                'create': False,
+            },
+        }
+
+    def action_launch(self):
+        """Launch a synchronous run for this site and return the report form."""
+        self.ensure_one()
+        if not self.active:
+            raise UserError(_('No se puede lanzar una corrida en un sitio deshabilitado.'))
+
+        launched_at = fields.Datetime.now()
+        report = self.env['competitor_watch.report'].create({
+            'name': f'{self.name} — {fields.Datetime.to_string(launched_at)}',
+            'company_id': self.company_id.id,
+            'site_id': self.id,
+            'launched_at': launched_at,
+            'user_id': self.env.user.id,
+            'state': 'done',
+        })
+
+        try:
+            offer_vals_list = self._run_adapter_for_report(report)
+        except Exception as exc:
+            report.write({
+                'state': 'failed',
+                'error_message': str(exc),
+            })
+            return self._action_open_report(report)
+
+        if offer_vals_list:
+            self.env['competitor_watch.offer'].create(offer_vals_list)
+        return self._action_open_report(report)
+
+    def _action_open_report(self, report):
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Corrida',
+            'res_model': 'competitor_watch.report',
+            'res_id': report.id,
+            'view_mode': 'form',
+            'target': 'current',
+            'context': {'create': False},
+        }
+
+    def _run_adapter_for_report(self, report):
+        """Resolve adapter, validate metadata and payload; return offer vals."""
+        self.ensure_one()
+        adapter = get_adapter(self.adapter_code)
+        if adapter is None:
+            raise UserError(
+                _('Adaptador desconocido: %(code)s')
+                % {'code': self.adapter_code}
+            )
+
+        missing = self._missing_required_metadata_keys(adapter.required_metadata_keys)
+        if missing:
+            raise UserError(
+                _('Faltan metadatos exigidos por el adaptador: %(keys)s')
+                % {'keys': ', '.join(missing)}
+            )
+
+        raw_offers = adapter.fetch_offers(self)
+        return self._normalize_raw_offers(report, raw_offers)
+
+    def _missing_required_metadata_keys(self, required_keys):
+        metadata = self.metadata or {}
+        missing = []
+        for key in required_keys or ():
+            value = metadata.get(key)
+            if value in (None, False, ''):
+                missing.append(key)
+            elif isinstance(value, str) and not value.strip():
+                missing.append(key)
+        return missing
+
+    def _normalize_raw_offers(self, report, raw_offers):
+        if raw_offers is None:
+            raw_offers = []
+        if not isinstance(raw_offers, (list, tuple)):
+            raise UserError(_('El adaptador debe devolver una lista de ofertas.'))
+
+        seen_external_ids = set()
+        vals_list = []
+        for index, raw in enumerate(raw_offers):
+            if not isinstance(raw, dict):
+                raise UserError(
+                    _('La oferta en la posición %(index)s no es un objeto.')
+                    % {'index': index}
+                )
+            name = (raw.get('name') or '')
+            if isinstance(name, str):
+                name = name.strip()
+            else:
+                name = str(name).strip() if name else ''
+            if not name:
+                raise UserError(
+                    _('La oferta en la posición %(index)s no tiene nombre.')
+                    % {'index': index}
+                )
+
+            price = raw.get('price')
+            try:
+                price = float(price)
+            except (TypeError, ValueError) as exc:
+                raise UserError(
+                    _('La oferta «%(name)s» tiene un precio inválido.')
+                    % {'name': name}
+                ) from exc
+            if price < 0:
+                raise UserError(
+                    _('La oferta «%(name)s» tiene un precio negativo.')
+                    % {'name': name}
+                )
+
+            currency = raw.get('currency')
+            if currency in (None, False):
+                currency = ''
+            currency = str(currency).strip().upper()
+            if not currency:
+                raise UserError(
+                    _('La oferta «%(name)s» no tiene moneda.')
+                    % {'name': name}
+                )
+
+            external_id = raw.get('external_id')
+            if external_id in (None, False):
+                external_id = ''
+            external_id = str(external_id).strip()
+            if not external_id:
+                raise UserError(
+                    _('La oferta «%(name)s» no tiene identificador externo.')
+                    % {'name': name}
+                )
+            if external_id in seen_external_ids:
+                raise UserError(
+                    _(
+                        'Identificador externo duplicado en la corrida: %(external_id)s'
+                    )
+                    % {'external_id': external_id}
+                )
+            seen_external_ids.add(external_id)
+
+            url = raw.get('url') or False
+            if url:
+                url = str(url).strip() or False
+
+            barcode = raw.get('barcode') or False
+            if barcode:
+                barcode = str(barcode).strip() or False
+
+            vals_list.append({
+                'report_id': report.id,
+                'company_id': report.company_id.id,
+                'name': name,
+                'price': price,
+                'currency': currency,
+                'external_id': external_id,
+                'url': url,
+                'barcode': barcode,
+            })
+        return vals_list

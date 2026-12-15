@@ -2,7 +2,7 @@
 
 {
     'name': 'Competencia',
-    'version': '19.0.1.1.0',
+    'version': '19.0.1.2.0',
     'category': 'Ventas/Ventas',
     'summary': 'Comparar precios de la competencia con el catálogo propio y el margen.',
     'description': """
@@ -20,6 +20,7 @@ Aplicaciones (apagada por defecto).
         'security/competitor_watch_security.xml',
         'security/ir.model.access.csv',
         'views/site_views.xml',
+        'views/report_views.xml',
         'views/competitor_watch_menu.xml',
     ],
     'license': 'LGPL-3',

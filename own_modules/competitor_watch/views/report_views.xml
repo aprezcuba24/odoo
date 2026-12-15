@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_competitor_watch_report_list" model="ir.ui.view">
+        <field name="name">competitor_watch.report.list</field>
+        <field name="model">competitor_watch.report</field>
+        <field name="arch" type="xml">
+            <list string="Corridas" create="false">
+                <field name="name"/>
+                <field name="site_id"/>
+                <field name="launched_at"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="state" widget="badge"
+                    decoration-success="state == 'done'"
+                    decoration-danger="state == 'failed'"/>
+                <field name="offer_count"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_competitor_watch_report_form" model="ir.ui.view">
+        <field name="name">competitor_watch.report.form</field>
+        <field name="model">competitor_watch.report</field>
+        <field name="arch" type="xml">
+            <form string="Corrida" create="false">
+                <header>
+                    <field name="state" widget="statusbar" statusbar_visible="done,failed"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_offers" type="object" class="oe_stat_button" icon="fa-tags">
+                            <field name="offer_count" widget="statinfo" string="Ofertas"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="site_id" readonly="1"/>
+                            <field name="launched_at" readonly="1"/>
+                            <field name="user_id" readonly="1" widget="many2one_avatar_user"/>
+                        </group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company" readonly="1"/>
+                            <field name="offer_count" readonly="1"/>
+                        </group>
+                    </group>
+                    <group string="Error" invisible="state != 'failed'">
+                        <field name="error_message" nolabel="1" colspan="2" readonly="1"/>
+                    </group>
+                    <notebook>
+                        <page string="Ofertas" name="offers">
+                            <field name="offer_ids" readonly="1">
+                                <list create="false" delete="false" edit="false">
+                                    <field name="name"/>
+                                    <field name="external_id"/>
+                                    <field name="price"/>
+                                    <field name="currency"/>
+                                    <field name="barcode" optional="show"/>
+                                    <field name="url" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_competitor_watch_report_search" model="ir.ui.view">
+        <field name="name">competitor_watch.report.search</field>
+        <field name="model">competitor_watch.report</field>
+        <field name="arch" type="xml">
+            <search string="Corridas">
+                <field name="name"/>
+                <field name="site_id"/>
+                <filter name="done" string="Hechas" domain="[('state', '=', 'done')]"/>
+                <filter name="failed" string="Fallidas" domain="[('state', '=', 'failed')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_competitor_watch_offer_list" model="ir.ui.view">
+        <field name="name">competitor_watch.offer.list</field>
+        <field name="model">competitor_watch.offer</field>
+        <field name="arch" type="xml">
+            <list string="Ofertas" create="false" edit="false" delete="false">
+                <field name="name"/>
+                <field name="external_id"/>
+                <field name="price"/>
+                <field name="currency"/>
+                <field name="barcode" optional="show"/>
+                <field name="report_id" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_competitor_watch_offer_form" model="ir.ui.view">
+        <field name="name">competitor_watch.offer.form</field>
+        <field name="model">competitor_watch.offer</field>
+        <field name="arch" type="xml">
+            <form string="Oferta" create="false" edit="false">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="external_id"/>
+                            <field name="price"/>
+                            <field name="currency"/>
+                            <field name="barcode"/>
+                            <field name="url" widget="url"/>
+                        </group>
+                        <group>
+                            <field name="report_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_competitor_watch_report" model="ir.actions.act_window">
+        <field name="name">Corridas</field>
+        <field name="res_model">competitor_watch.report</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_competitor_watch_report_search"/>
+        <field name="context">{'create': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Lance una corrida desde un sitio para ver el historial aquí.
+            </p>
+        </field>
+    </record>
+</odoo>
