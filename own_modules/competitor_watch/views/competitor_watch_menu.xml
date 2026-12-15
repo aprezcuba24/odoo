@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem
+        id="menu_competitor_watch_root"
+        name="Competencia"
+        sequence="33"
+        web_icon="fa fa-balance-scale,#FFFFFF,#714B67"
+        groups="competitor_watch.group_competitor_watch_user,base.group_system"/>
+
+    <menuitem
+        id="menu_competitor_watch_site"
+        name="Sitios"
+        parent="menu_competitor_watch_root"
+        action="action_competitor_watch_site"
+        sequence="10"
+        groups="competitor_watch.group_competitor_watch_user,base.group_system"/>
+
+    <menuitem
+        id="menu_competitor_watch_analysis"
+        name="Análisis"
+        parent="menu_competitor_watch_root"
+        action="action_competitor_watch_report"
+        sequence="20"
+        groups="competitor_watch.group_competitor_watch_user,base.group_system"/>
+</odoo>

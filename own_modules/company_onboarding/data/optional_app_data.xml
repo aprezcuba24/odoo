@@ -11,4 +11,10 @@
         <field name="code">merchant_store</field>
         <field name="menu_xmlids">merchant_store.menu_merchant_store_root</field>
     </record>
+
+    <record id="optional_app_competitor_watch" model="company.optional.app">
+        <field name="name">Competencia</field>
+        <field name="code">competitor_watch</field>
+        <field name="menu_xmlids">competitor_watch.menu_competitor_watch_root</field>
+    </record>
 </odoo>
