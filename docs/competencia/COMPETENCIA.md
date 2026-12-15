@@ -55,7 +55,7 @@ flowchart LR
 - **Límites y dueño de datos**: `competitor_watch` posee el sitio, el reporte (la corrida), la oferta, la equivalencia y las cifras congeladas de esa comparación. `product.product` posee el precio y el costo vivos. Una corrida nueva no actualiza el reporte anterior.
 - **Extensión vs creación**: se crea el módulo y sus modelos. Se añade un registro de app opcional en `company_onboarding`. No se heredan producto, pedido ni reportes.
 - **Invariantes**:
-  - Un código de adaptador, un adaptador. El sitio solo guarda ese código, la URL y si está activo. El núcleo no sabe si ese adaptador lee HTML o repite las peticiones HTTP públicas que el frontend de esa tienda hace a su backend. Eso se decide al abrir el punto de ese sitio.
+  - Un código de adaptador, un adaptador. El sitio guarda ese código, la URL, si está activo y un mapa de metadatos (JSON) opaco para el núcleo. El núcleo no interpreta las claves; las declara el adaptador. El núcleo no sabe si ese adaptador lee HTML o repite las peticiones HTTP públicas que el frontend de esa tienda hace a su backend. Eso se decide al abrir el punto de ese sitio. Sin credenciales, tokens ni login en los metadatos.
   - No hay corrida automática ni cron. El personal lanza cada una cuando lo decide. Nada la repite solo.
   - La oferta es el resultado normalizado de esa corrida (nombre, precio, moneda, URL, identificador externo, código de barras si viene). Al lanzar otra vez se crea otro reporte; el anterior sigue igual, con sus ofertas.
   - Al confirmar la equivalencia en ese reporte se congelan el precio propio, el costo y los márgenes de ese momento. Reabrir el reporte muestra esas cifras, no las de hoy.
@@ -65,7 +65,7 @@ flowchart LR
   - Solo productos vendibles de la compañía, sin `merchant_id` cuando ese campo existe.
   - El módulo no escribe `list_price` ni `standard_price`.
   - Solo el catálogo público. Sin login, sin saltarse un acceso y sin un navegador en la imagen Docker. Si el sitio publica el catálogo por API, el adaptador hace esas mismas llamadas; si no, lee el HTML. Ninguna de las dos vías entra en estas fases.
-- **Integraciones y contratos**: el adaptador recibe el sitio y devuelve ofertas normalizadas. El registro de adaptadores vive en el módulo. Un adaptador de fixture (datos fijos, sin red) prueba el contrato. Cada sitio real será un adaptador nuevo, añadido como punto cuando se nombre el sitio, y ahí se elige si lee HTML o llama a la API pública que ya usa su frontend.
+- **Integraciones y contratos**: el adaptador recibe el sitio (metadatos incluidos) y devuelve ofertas normalizadas. Declara las claves de metadatos que necesita; el núcleo solo las persiste y las pasa. Si faltan claves marcadas como necesarias, el fallo queda en ese reporte. El registro de adaptadores vive en el módulo. Un adaptador de fixture (datos fijos, sin red) prueba el contrato y declara una lista vacía de metadatos. Cada sitio real será un adaptador nuevo, añadido como punto cuando se nombre el sitio; ahí se eligen el método (HTML o API pública del frontend) y las claves concretas.
 - **Restricciones**: `company_id` obligatorio en sitio, reporte, oferta y equivalencia, con `ir.rule` por compañía. Cada lanzamiento es de un solo sitio y, si falla, el fallo queda en ese reporte. Railway sigue con el mismo contenedor; no se añade Playwright ni otro servicio. El lanzamiento no programa la siguiente corrida.
 - **Para después**: un adaptador por sitio real (y, con él, si ese sitio se lee por HTML o por las peticiones de su frontend), alerta si el competidor baja de precio, gráfico de la serie histórica, y conversión de moneda. La serie ya queda guardada en los reportes; el gráfico y el método de cada sitio no se diseñan aquí.
 
@@ -73,6 +73,7 @@ flowchart LR
 
 - **Módulo aparte, solo lectura del catálogo**: el precio y el costo ya están en `product.product`. Mezclar la lectura de otras tiendas en `order_bridge` o `bi_analytics` ataría la tienda y los reportes a cada sitio nuevo.
 - **Un adaptador por sitio**: cambia la forma de leer cada tienda. Muchas veces no hace falta scrapear: se observan las peticiones que el frontend ya hace y el adaptador las repite. Si el catálogo solo está en el HTML, se lee la página. El núcleo solo conoce la oferta normalizada; el sitio elige el adaptador por código. El método concreto no se cierra hasta el punto de ese sitio.
+- **Metadatos por adaptador**: cada adaptador puede exigir valores propios (identificador de tienda, ciudad, categoría, ruta extra u otros). El sitio los guarda en un mapa JSON; el núcleo no define ni interpreta las claves. Dos sitios pueden compartir adaptador y diferir en esos valores. El fixture no exige metadatos; las claves de un sitio real se nombran en el punto de ese sitio.
 - **La lanza el usuario**: no hay horario ni repetición. Cada consulta existe porque alguien pulsó lanzar en ese momento.
 - **El reporte se conserva**: sirve para analizar después. Las cifras de precio propio, costo y margen quedan en ese reporte. La equivalencia (qué producto propio corresponde a qué identificador externo) se reutiliza en la corrida siguiente; los números, no.
 - **Equivalencia confirmada por una persona**: un nombre parecido no basta para decidir un precio. La sugerencia no confirma sola ni dispara otra corrida.
@@ -84,8 +85,9 @@ flowchart LR
 
 ## Glosario
 
-- **Sitio**: tienda competidora configurada (compañía, nombre, URL, código de adaptador, activo).
-- **Adaptador**: código de un sitio que devuelve ofertas normalizadas. Puede repetir las llamadas HTTP públicas de su frontend o leer el HTML. El núcleo no distingue el método.
+- **Sitio**: tienda competidora configurada (compañía, nombre, URL, código de adaptador, activo y mapa de metadatos).
+- **Metadatos del sitio**: mapa JSON de valores que el adaptador de ese sitio necesita para leer el catálogo público. Opaco para el núcleo; sin credenciales.
+- **Adaptador**: código de un sitio que devuelve ofertas normalizadas. Puede repetir las llamadas HTTP públicas de su frontend o leer el HTML. El núcleo no distingue el método. Declara las claves de metadatos que exige.
 - **Corrida**: una ejecución del adaptador que el usuario lanzó, con fecha y estado. No se programa.
 - **Reporte**: esa corrida conservada, con sus ofertas y la comparación congelada, para volver a abrirla.
 - **Oferta**: un producto del competidor tal como quedó en ese reporte.
@@ -100,12 +102,12 @@ Escribir precios, confirmar equivalencias solo, corridas programadas o repetidas
 
 - [x] **0. Este documento.** `docs/competencia/COMPETENCIA.md`.
 - [x] **1. Módulo vacío.** `competitor_watch` instalable, menú raíz, seguridad y app opcional por compañía. Sin modelos de negocio. El resto de los módulos no cambia su comportamiento. Plan: [`01-modulo-vacio.md`](01-modulo-vacio.md).
-- [ ] **2. Sitio.** Alta del sitio con compañía, nombre, URL, código de adaptador y activo. Regla multi-compañía. Listado y formulario solo en este módulo.
-- [ ] **3. Corrida y ofertas.** El personal lanza la corrida a mano. Contrato del adaptador, registro, reporte y ofertas normalizadas. El contrato no elige HTML ni API. Una corrida nueva no borra las anteriores. Se prueba con el adaptador de fixture. No toca productos propios.
+- [x] **2. Sitio.** Alta del sitio con compañía, nombre, URL, código de adaptador, activo y mapa de metadatos (sin esquema de claves aún). Regla multi-compañía. Listado y formulario solo en este módulo. Plan: [`02-sitio.md`](02-sitio.md).
+- [ ] **3. Corrida y ofertas.** El personal lanza la corrida a mano. Contrato del adaptador (incluye declaración de metadatos), registro, reporte y ofertas normalizadas. El contrato no elige HTML ni API. Una corrida nueva no borra las anteriores. Se prueba con el adaptador de fixture, que declara una lista vacía de metadatos. No toca productos propios.
 - [ ] **4. Equivalencias.** Sugerencia por código de barras, referencia o nombre, y confirmación o rechazo del personal. Sin confirmación no hay comparación. La equivalencia se puede reutilizar en el reporte siguiente.
 - [ ] **5. Comparación.** En el reporte: precio propio, precio competidor, costo, margen actual y margen si se iguala el precio ajeno, congelados en ese momento. Misma moneda. No escribe precios.
 - [ ] **6. Pantalla de análisis.** Listado de reportes de la compañía, filtrable por sitio, para abrir uno pasado o el último y decidir si bajar el precio.
 
 ## Siguiente paso
 
-Abrir el **punto 2** con un plan corto en `docs/competencia/02-sitio.md`.
+Abrir el **punto 3** con un plan corto en `docs/competencia/03-corrida-y-ofertas.md`.

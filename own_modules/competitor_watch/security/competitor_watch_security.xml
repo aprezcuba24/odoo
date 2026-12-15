@@ -24,4 +24,12 @@
         <field name="privilege_id" ref="res_groups_privilege_competitor_watch"/>
         <field name="implied_ids" eval="[(4, ref('group_competitor_watch_user'))]"/>
     </record>
+
+    <!-- Multi-company record rules -->
+    <record id="competitor_watch_site_company_rule" model="ir.rule">
+        <field name="name">Sitio competidor: multi-company</field>
+        <field name="model_id" ref="model_competitor_watch_site"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        <field name="global" eval="True"/>
+    </record>
 </odoo>

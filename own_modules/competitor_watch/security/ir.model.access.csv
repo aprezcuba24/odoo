@@ -1,1 +1,4 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_competitor_watch_site_user,competitor_watch.site.user,model_competitor_watch_site,group_competitor_watch_user,1,1,1,0
+access_competitor_watch_site_manager,competitor_watch.site.manager,model_competitor_watch_site,group_competitor_watch_manager,1,1,1,1
+access_competitor_watch_site_system,competitor_watch.site.system,model_competitor_watch_site,base.group_system,1,1,1,1

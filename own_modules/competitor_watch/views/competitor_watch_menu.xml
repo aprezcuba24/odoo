@@ -6,4 +6,12 @@
         sequence="33"
         web_icon="fa fa-balance-scale,#FFFFFF,#714B67"
         groups="competitor_watch.group_competitor_watch_user,base.group_system"/>
+
+    <menuitem
+        id="menu_competitor_watch_site"
+        name="Sitios"
+        parent="menu_competitor_watch_root"
+        action="action_competitor_watch_site"
+        sequence="10"
+        groups="competitor_watch.group_competitor_watch_user,base.group_system"/>
 </odoo>

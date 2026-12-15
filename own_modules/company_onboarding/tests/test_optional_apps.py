@@ -147,7 +147,11 @@ class TestOptionalApps(TransactionCase):
             'competitor_watch.menu_competitor_watch_root',
             raise_if_not_found=False,
         )
-        if not menu:
+        site_menu = self.env.ref(
+            'competitor_watch.menu_competitor_watch_site',
+            raise_if_not_found=False,
+        )
+        if not menu or not site_menu:
             self.skipTest('competitor_watch not installed')
 
         self.company.with_user(self.admin).action_enter_company()
@@ -157,9 +161,15 @@ class TestOptionalApps(TransactionCase):
 
         hidden_off = Menu._optional_app_hidden_menu_ids()
         self.assertIn(menu.id, hidden_off)
+        self.assertIn(site_menu.id, hidden_off)
+        visible_off = Menu._visible_menu_ids(debug=False)
+        self.assertNotIn(site_menu.id, visible_off)
 
         self.company.sudo().write({
             'optional_app_ids': [Command.link(self.optional_app_competitor_watch.id)],
         })
         hidden_on = Menu._optional_app_hidden_menu_ids()
         self.assertNotIn(menu.id, hidden_on)
+        self.assertNotIn(site_menu.id, hidden_on)
+        visible_on = Menu._visible_menu_ids(debug=False)
+        self.assertIn(site_menu.id, visible_on)
