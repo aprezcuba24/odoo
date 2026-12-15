@@ -1,7 +1,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from odoo import api, fields, models
-from odoo.exceptions import ValidationError
+from odoo import _, api, fields, models
+from odoo.exceptions import UserError, ValidationError
 
 
 class CompetitorWatchOffer(models.Model):
@@ -30,11 +30,100 @@ class CompetitorWatchOffer(models.Model):
     url = fields.Char(string='URL')
     external_id = fields.Char(string='Identificador externo', required=True, index=True)
     barcode = fields.Char(string='Código de barras')
+    equivalence_id = fields.Many2one(
+        'competitor_watch.equivalence',
+        string='Equivalencia',
+        ondelete='set null',
+        copy=False,
+    )
+    product_id = fields.Many2one(
+        'product.product',
+        string='Producto propio',
+        compute='_compute_match_fields',
+        inverse='_inverse_product_id',
+        domain="[('sale_ok', '=', True), ('active', '=', True), '|', ('company_id', '=', False), ('company_id', '=', company_id)]",
+    )
+    match_state = fields.Selection(
+        related='equivalence_id.state',
+        string='Estado equivalencia',
+        readonly=True,
+    )
+    match_reason = fields.Selection(
+        related='equivalence_id.reason',
+        string='Motivo',
+        readonly=True,
+    )
 
     _offer_external_id_uniq = models.Constraint(
         'unique(report_id, external_id)',
         'El identificador externo debe ser único dentro del reporte.',
     )
+
+    @api.depends('equivalence_id', 'equivalence_id.product_id')
+    def _compute_match_fields(self):
+        for offer in self:
+            offer.product_id = offer.equivalence_id.product_id
+
+    def _inverse_product_id(self):
+        Equivalence = self.env['competitor_watch.equivalence']
+        for offer in self:
+            eq = offer.equivalence_id
+            if not eq:
+                if not offer.product_id:
+                    continue
+                eq = Equivalence.create({
+                    'offer_id': offer.id,
+                    'company_id': offer.company_id.id,
+                    'product_id': offer.product_id.id,
+                    'state': 'suggested',
+                    'reason': 'manual',
+                })
+                offer.equivalence_id = eq
+                continue
+            eq.write({'product_id': offer.product_id.id if offer.product_id else False})
+
+    def _ensure_equivalence(self):
+        self.ensure_one()
+        if self.equivalence_id:
+            return self.equivalence_id
+        eq = self.env['competitor_watch.equivalence'].create({
+            'offer_id': self.id,
+            'company_id': self.company_id.id,
+            'product_id': self.product_id.id if self.product_id else False,
+            'state': 'suggested',
+            'reason': 'manual',
+        })
+        self.equivalence_id = eq
+        return eq
+
+    def action_confirm_equivalence(self):
+        for offer in self:
+            if not offer.product_id and not offer.equivalence_id:
+                raise UserError(_('Seleccione un producto propio antes de confirmar.'))
+            eq = offer._ensure_equivalence()
+            if offer.product_id and eq.product_id != offer.product_id:
+                eq.product_id = offer.product_id
+            eq.action_confirm()
+        return True
+
+    def action_reject_equivalence(self):
+        for offer in self:
+            offer._ensure_equivalence().action_reject()
+        return True
+
+    @api.model
+    def _get_view(self, view_id=None, view_type='form', **options):
+        arch, view = super()._get_view(view_id=view_id, view_type=view_type, **options)
+        if 'merchant_id' in self.env['product.template']._fields:
+            for node in arch.iter('field'):
+                if node.get('name') == 'product_id':
+                    node.set(
+                        'domain',
+                        "[('sale_ok', '=', True), ('active', '=', True), "
+                        "'|', ('company_id', '=', False), ('company_id', '=', company_id), "
+                        "('merchant_id', '=', False)]",
+                    )
+        return arch, view
 
     @api.model_create_multi
     def create(self, vals_list):

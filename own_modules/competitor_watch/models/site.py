@@ -179,6 +179,7 @@ class CompetitorWatchSite(models.Model):
 
         if offer_vals_list:
             self.env['competitor_watch.offer'].create(offer_vals_list)
+            self.env['competitor_watch.equivalence'].assign_for_report(report)
         return self._action_open_report(report)
 
     def _action_open_report(self, report):
