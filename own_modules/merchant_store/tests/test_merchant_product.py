@@ -256,6 +256,7 @@ class TestMerchantStoreProduct(TransactionCase):
         arch = form.arch_db or ''
         self.assertIn('name="uom_id"', arch)
         self.assertIn('name="description_sale"', arch)
+        self.assertIn('name="taxes_id"', arch)
         list_view = self.env.ref('merchant_store.view_merchant_store_product_template_list')
         list_arch = list_view.arch_db or ''
         self.assertIn('name="uom_id"', list_arch)
