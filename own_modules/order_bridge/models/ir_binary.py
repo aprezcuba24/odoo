@@ -17,7 +17,7 @@ class IrBinary(models.AbstractModel):
             if record and record.sudo().with_company(company)._can_return_content(
                 field, access_token,
             ):
-                return record.sudo()
+                return record.sudo().with_company(company)
         return super()._find_record(
             xmlid, res_model, res_id, access_token, field=field,
         )

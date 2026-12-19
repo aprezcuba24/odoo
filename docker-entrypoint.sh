@@ -226,6 +226,54 @@ except Exception as e:
 EOF
 }
 
+# Con S3, las imágenes de usuario van al bucket; JS/CSS siguen en filestore/BD.
+# El disco de PaaS es efímero: borrar bundles cuyo fichero local ya no existe.
+cleanup_stale_asset_attachments() {
+    local target_db="${1:-$PGDATABASE}"
+    print_info "Eliminando bundles /web/assets con filestore huérfano en '${target_db}'..."
+
+    TARGET_DB="$target_db" python3 << 'EOF'
+import os
+import sys
+from urllib.parse import urlparse, urlunparse
+
+import psycopg2
+
+target_db = os.environ["TARGET_DB"]
+
+try:
+    db_url = os.environ.get("DATABASE_URL")
+    if db_url:
+        parsed = urlparse(db_url)
+        conn = psycopg2.connect(urlunparse(parsed._replace(path=f"/{target_db}")))
+    else:
+        conn = psycopg2.connect(
+            host=os.environ.get("PGHOST", "localhost"),
+            port=int(os.environ.get("PGPORT", "5432")),
+            database=target_db,
+            user=os.environ.get("PGUSER", "odoo"),
+            password=os.environ.get("PGPASSWORD", ""),
+        )
+    cur = conn.cursor()
+    cur.execute(
+        """
+        DELETE FROM ir_attachment
+        WHERE store_fname IS NOT NULL
+          AND store_fname NOT LIKE '%%://%%'
+          AND url LIKE '/web/assets/%%';
+        """
+    )
+    deleted = cur.rowcount
+    conn.commit()
+    cur.close()
+    conn.close()
+    print(f"[INFO] Eliminados {deleted} adjuntos de bundles /web/assets (se regeneran al servir).")
+except Exception as e:
+    print(f"Error eliminando bundles de assets huérfanos: {e}", file=sys.stderr)
+    sys.exit(1)
+EOF
+}
+
 # Migra adjuntos que siguen en filestore a la base de datos (tras cambiar ir_attachment.location).
 migrate_attachments_to_db() {
     local target_db="${1:-$PGDATABASE}"
@@ -277,6 +325,7 @@ prepare_database() {
     ATTACHMENT_STORAGE_MODE="${ODOO_ATTACHMENT_STORAGE:-db}"
     if [ "$ATTACHMENT_STORAGE_MODE" = "s3" ]; then
         print_info "ODOO_ATTACHMENT_STORAGE=s3: no se fuerza ir_attachment.location=db ni force_storage() en '${target_db}'."
+        cleanup_stale_asset_attachments "${target_db}"
     else
         configure_attachment_storage "${target_db}"
         migrate_attachments_to_db "${target_db}"

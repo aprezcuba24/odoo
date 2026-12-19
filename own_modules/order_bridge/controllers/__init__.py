@@ -2,6 +2,7 @@
 
 from . import auth
 from . import banners
+from . import binary
 from . import catalog
 from . import mobile_deliveries
 from . import mobile_modules
