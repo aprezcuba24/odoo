@@ -8,6 +8,7 @@ from . import fs_storage_hook
 from . import dispatch_mixin
 from . import fcm
 from . import general_settings
+from . import ir_binary
 from . import ir_http
 from . import messenger
 from . import municipality

@@ -125,6 +125,29 @@ class TestMerchantStoreApi(HttpCase):
             headers['Content-Type'] = 'application/json'
         return headers
 
+    def test_public_merchant_logo_other_company_returns_real_image(self):
+        png_b64 = (
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+        )
+        self.merchant_a.logo = png_b64
+        self.merchant_a_archived.logo = png_b64
+        logo_res = self.url_open(
+            f'/web/image/merchant_store.merchant/{self.merchant_a.id}/logo/128x128',
+            timeout=60,
+        )
+        self.assertEqual(logo_res.status_code, 200, logo_res.text)
+        self.assertIn('image', (logo_res.headers.get('Content-Type') or '').lower())
+        disposition = logo_res.headers.get('Content-Disposition') or ''
+        self.assertNotIn('placeholder.png', disposition)
+
+        archived_res = self.url_open(
+            f'/web/image/merchant_store.merchant/{self.merchant_a_archived.id}/logo/128x128',
+            timeout=60,
+        )
+        self.assertEqual(archived_res.status_code, 200, archived_res.text)
+        archived_disposition = archived_res.headers.get('Content-Disposition') or ''
+        self.assertIn('placeholder.png', archived_disposition)
+
     def test_catalog_public_without_device_key(self):
         headers_a = {'X-Company-Slug': self.company_a.order_bridge_slug}
         headers_b = {'X-Company-Slug': self.company_b.order_bridge_slug}
