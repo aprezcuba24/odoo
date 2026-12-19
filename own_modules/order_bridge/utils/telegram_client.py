@@ -2,8 +2,9 @@
 """Cliente Telegram Bot API para notificaciones de pedidos Tienda Apk.
 
 Variables de entorno:
-- ``TELEGRAM_BOT_TOKEN``: token del bot.
-- ``TELEGRAM_CHAT_ID``: id del chat destino (puede ser negativo en grupos).
+- ``TELEGRAM_BOT_TOKEN``: token del bot (obligatorio para enviar).
+- ``TELEGRAM_CHAT_ID``: chat destino de respaldo si la compañía no tiene
+  ``order_bridge_telegram_chat_id`` (puede ser negativo en grupos).
 
 Utilidades de formato Markdown legacy: ``escape_markdown``, ``format_money``, ``format_qty``.
 """
@@ -43,16 +44,24 @@ def format_qty(order, qty: float) -> str:
     return escape_markdown(formatLang(order.env, qty, digits=0, grouping=False))
 
 
-def _get_config() -> tuple[str, str] | None:
+def _chat_id_from_company(company) -> str:
+    if not company:
+        return ''
+    return (company.sudo().order_bridge_telegram_chat_id or '').strip()
+
+
+def _get_config(company=None) -> tuple[str, str] | None:
     token = (os.environ.get('TELEGRAM_BOT_TOKEN') or '').strip()
-    chat_id = (os.environ.get('TELEGRAM_CHAT_ID') or '').strip()
+    chat_id = _chat_id_from_company(company)
+    if not chat_id:
+        chat_id = (os.environ.get('TELEGRAM_CHAT_ID') or '').strip()
     if token and chat_id:
         return token, chat_id
     return None
 
 
-def is_configured() -> bool:
-    return _get_config() is not None
+def is_configured(company=None) -> bool:
+    return _get_config(company) is not None
 
 
 def _warn_missing_config() -> None:
@@ -60,14 +69,20 @@ def _warn_missing_config() -> None:
     if _config_warned:
         return
     _logger.warning(
-        'order_bridge: Telegram omitido; faltan TELEGRAM_BOT_TOKEN o TELEGRAM_CHAT_ID',
+        'order_bridge: Telegram omitido; faltan TELEGRAM_BOT_TOKEN o chat '
+        '(compañía / TELEGRAM_CHAT_ID)',
     )
     _config_warned = True
 
 
-def send_message(text: str, *, order_ref: str | None = None) -> bool:
-    """Envía ``text`` al chat configurado. Devuelve True si Telegram responde ok."""
-    config = _get_config()
+def send_message(
+    text: str,
+    *,
+    order_ref: str | None = None,
+    company=None,
+) -> bool:
+    """Envía ``text`` al chat de ``company`` o al de entorno. True si Telegram responde ok."""
+    config = _get_config(company)
     if not config:
         return _warn_missing_config()
     token, chat_id = config

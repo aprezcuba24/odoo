@@ -199,6 +199,8 @@ class TestMerchantStoreTelegramNotification(TransactionCase):
 
         calls = self._run_callbacks(new_callbacks)
         self.assertEqual(len(calls), 2)
+        for call in calls:
+            self.assertEqual(call.kwargs.get('company'), self.company)
 
         texts = [call[0][0] for call in calls]
         msg_a = next(t for t in texts if 'Panadería López' in t)

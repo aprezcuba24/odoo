@@ -125,3 +125,4 @@ class TestOrderBridgeOrderCreatedListener(TransactionCase):
         callback()
         mock_send.assert_called_once()
         self.assertEqual(mock_send.call_args.kwargs.get('order_ref'), order.name)
+        self.assertEqual(mock_send.call_args.kwargs.get('company'), order.company_id)

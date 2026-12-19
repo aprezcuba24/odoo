@@ -29,6 +29,14 @@ class ResCompany(models.Model):
             'Si está vacía se usa la moneda de la compañía.'
         ),
     )
+    order_bridge_telegram_chat_id = fields.Char(
+        string='Chat Telegram',
+        help=(
+            'Id del chat o grupo de Telegram para avisos de pedidos de esta compañía. '
+            'Puede ser negativo. Vacío: se usa TELEGRAM_CHAT_ID del servidor.'
+        ),
+        copy=False,
+    )
 
     def _order_bridge_gateway_currency(self):
         self.ensure_one()
@@ -54,11 +62,24 @@ class ResCompany(models.Model):
                     ),
                 )
 
+    @api.model
+    def _order_bridge_normalize_telegram_chat_id(self, value):
+        if value is None or value is False:
+            return False
+        chat_id = str(value).strip()
+        return chat_id or False
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
             if vals.get('order_bridge_slug'):
                 vals['order_bridge_slug'] = vals['order_bridge_slug'].strip().lower()
+            if 'order_bridge_telegram_chat_id' in vals:
+                vals['order_bridge_telegram_chat_id'] = (
+                    self._order_bridge_normalize_telegram_chat_id(
+                        vals.get('order_bridge_telegram_chat_id'),
+                    )
+                )
         companies = super().create(vals_list)
         GeneralSettings = self.env['order_bridge.general_settings'].sudo()
         Sequence = self.env['ir.sequence'].sudo()
@@ -78,13 +99,20 @@ class ResCompany(models.Model):
         return companies
 
     def write(self, vals):
-        if 'order_bridge_slug' in vals:
+        if 'order_bridge_slug' in vals or 'order_bridge_telegram_chat_id' in vals:
             vals = dict(vals)
+        if 'order_bridge_slug' in vals:
             slug = vals.get('order_bridge_slug')
             if slug is not None and not str(slug).strip():
                 vals['order_bridge_slug'] = False
             elif slug:
                 vals['order_bridge_slug'] = str(slug).strip().lower()
+        if 'order_bridge_telegram_chat_id' in vals:
+            vals['order_bridge_telegram_chat_id'] = (
+                self._order_bridge_normalize_telegram_chat_id(
+                    vals.get('order_bridge_telegram_chat_id'),
+                )
+            )
         return super().write(vals)
 
     @api.model

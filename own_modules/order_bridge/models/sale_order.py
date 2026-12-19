@@ -438,7 +438,11 @@ class SaleOrder(models.Model):
             with Registry(dbname).cursor() as cr:
                 order = api.Environment(cr, SUPERUSER_ID, {})['sale.order'].browse(order_id).exists()
                 if order and order.order_bridge_origin == 'app':
-                    send_message(format_order_updated_message(order), order_ref=order.name)
+                    send_message(
+                        format_order_updated_message(order),
+                        order_ref=order.name,
+                        company=order.company_id,
+                    )
 
     def _order_bridge_reserve_stock_moves(self):
         """Reserve stock moves greedily from sublocations (highest free quantity first)."""

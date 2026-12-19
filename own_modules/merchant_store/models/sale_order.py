@@ -381,7 +381,7 @@ class SaleOrder(models.Model):
                 order = api.Environment(cr, SUPERUSER_ID, {})['sale.order'].browse(order_id).exists()
                 if order and order.merchant_id:
                     text = format_merchant_order_created_message(order)
-                    send_message(text, order_ref=order.name)
+                    send_message(text, order_ref=order.name, company=order.company_id)
 
     def _order_bridge_schedule_order_updated_notification(self):
         """Send Telegram update for merchant suborders when lines are appended."""
@@ -397,7 +397,7 @@ class SaleOrder(models.Model):
                 order = api.Environment(cr, SUPERUSER_ID, {})['sale.order'].browse(order_id).exists()
                 if order and order.merchant_id:
                     text = format_merchant_order_updated_message(order)
-                    send_message(text, order_ref=order.name)
+                    send_message(text, order_ref=order.name, company=order.company_id)
 
     def action_confirm(self):
         merchant_orders = self.filtered('merchant_id')

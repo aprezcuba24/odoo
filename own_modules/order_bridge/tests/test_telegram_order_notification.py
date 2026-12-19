@@ -216,6 +216,99 @@ class TestOrderBridgeTelegramOrderNotification(TransactionCase):
         self.assertEqual(payload['chat_id'], '-100123')
         self.assertEqual(payload['text'], '*bold* text')
 
+    def _fake_urlopen_ok(self, mock_urlopen):
+        @contextmanager
+        def fake_urlopen(_req, timeout=15):
+            _ = timeout
+            yield MagicMock(read=lambda: json.dumps({'ok': True}).encode('utf-8'))
+
+        mock_urlopen.side_effect = fake_urlopen
+
+    def _posted_chat_id(self, mock_urlopen):
+        req = mock_urlopen.call_args[0][0]
+        payload = json.loads(req.data.decode('utf-8'))
+        return payload['chat_id']
+
+    @patch.dict(
+        os.environ,
+        {'TELEGRAM_BOT_TOKEN': 'test-token', 'TELEGRAM_CHAT_ID': '-100123'},
+        clear=True,
+    )
+    @patch('odoo.addons.order_bridge.utils.telegram_client.urllib.request.urlopen')
+    def test_send_message_company_without_chat_falls_back_to_env(self, mock_urlopen):
+        self._fake_urlopen_ok(mock_urlopen)
+        company = self.env.company
+        company.order_bridge_telegram_chat_id = False
+        ok = telegram_client_module.send_message('hola', company=company)
+        self.assertTrue(ok)
+        self.assertEqual(self._posted_chat_id(mock_urlopen), '-100123')
+
+    @patch.dict(
+        os.environ,
+        {'TELEGRAM_BOT_TOKEN': 'test-token', 'TELEGRAM_CHAT_ID': '-100123'},
+        clear=True,
+    )
+    @patch('odoo.addons.order_bridge.utils.telegram_client.urllib.request.urlopen')
+    def test_send_message_company_chat_overrides_env(self, mock_urlopen):
+        self._fake_urlopen_ok(mock_urlopen)
+        company = self.env.company
+        company.order_bridge_telegram_chat_id = '-200999'
+        self.assertTrue(telegram_client_module.is_configured(company))
+        ok = telegram_client_module.send_message('hola', company=company)
+        self.assertTrue(ok)
+        self.assertEqual(self._posted_chat_id(mock_urlopen), '-200999')
+
+    @patch.dict(
+        os.environ,
+        {'TELEGRAM_BOT_TOKEN': 'test-token'},
+        clear=True,
+    )
+    def test_send_message_company_empty_chat_without_env_skips(self):
+        company = self.env.company
+        company.order_bridge_telegram_chat_id = False
+        self.assertFalse(telegram_client_module.is_configured(company))
+        self.assertFalse(telegram_client_module.send_message('hola', company=company))
+
+    @patch.dict(os.environ, {}, clear=True)
+    def test_send_message_without_token_skips_even_with_company_chat(self):
+        company = self.env.company
+        company.order_bridge_telegram_chat_id = '-200999'
+        self.assertFalse(telegram_client_module.is_configured(company))
+        self.assertFalse(telegram_client_module.send_message('hola', company=company))
+
+    @patch.dict(
+        os.environ,
+        {'TELEGRAM_BOT_TOKEN': 'test-token', 'TELEGRAM_CHAT_ID': '-100123'},
+        clear=True,
+    )
+    @patch('odoo.addons.order_bridge.utils.telegram_client.urllib.request.urlopen')
+    def test_send_message_two_companies_use_distinct_chats(self, mock_urlopen):
+        self._fake_urlopen_ok(mock_urlopen)
+        company_a = self.env['res.company'].create({
+            'name': 'Telegram Co A',
+            'order_bridge_slug': 'tg-chat-a',
+            'order_bridge_telegram_chat_id': '-111',
+        })
+        company_b = self.env['res.company'].create({
+            'name': 'Telegram Co B',
+            'order_bridge_slug': 'tg-chat-b',
+            'order_bridge_telegram_chat_id': '-222',
+        })
+        self.assertTrue(telegram_client_module.send_message('a', company=company_a))
+        self.assertEqual(self._posted_chat_id(mock_urlopen), '-111')
+        self.assertTrue(telegram_client_module.send_message('b', company=company_b))
+        self.assertEqual(self._posted_chat_id(mock_urlopen), '-222')
+
+    def test_company_telegram_chat_id_is_stripped(self):
+        company = self.env['res.company'].create({
+            'name': 'Telegram Strip Co',
+            'order_bridge_slug': 'tg-chat-strip',
+            'order_bridge_telegram_chat_id': '  -333  ',
+        })
+        self.assertEqual(company.order_bridge_telegram_chat_id, '-333')
+        company.write({'order_bridge_telegram_chat_id': '   '})
+        self.assertFalse(company.order_bridge_telegram_chat_id)
+
     @patch.dict(
         os.environ,
         {'TELEGRAM_BOT_TOKEN': 'test-token', 'TELEGRAM_CHAT_ID': '123'},
@@ -232,6 +325,7 @@ class TestOrderBridgeTelegramOrderNotification(TransactionCase):
         text = mock_send.call_args[0][0]
         self.assertIn(order.name, text)
         self.assertEqual(mock_send.call_args.kwargs.get('order_ref'), order.name)
+        self.assertEqual(mock_send.call_args.kwargs.get('company'), order.company_id)
 
     @patch('odoo.addons.order_bridge.listeners.order_created_listener.send_message')
     def test_listener_skips_admin_order(self, mock_send):
@@ -267,7 +361,11 @@ class TestOrderBridgeTelegramOrderNotification(TransactionCase):
             ) as mock_format:
                 listener_module.order_bridge_order_created(order, None, order)
         mock_format.assert_called_once_with(order)
-        mock_send.assert_called_once_with('msg', order_ref='S-MOCK')
+        mock_send.assert_called_once_with(
+            'msg',
+            order_ref='S-MOCK',
+            company=order.company_id,
+        )
 
         admin = MagicMock()
         admin.order_bridge_origin = 'admin'

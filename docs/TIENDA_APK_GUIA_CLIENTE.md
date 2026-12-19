@@ -280,7 +280,7 @@ Detalle técnico: `own_modules/order_bridge/docs/FCM_PUSH.md`.
 
 ## Alertas Telegram para su equipo (opcional)
 
-Si configura `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` en el servidor, Odoo envía un mensaje al **chat de su equipo** cada vez que entra un **pedido nuevo desde la app**, con referencia, cliente, dirección y líneas.
+Configure `TELEGRAM_BOT_TOKEN` en el servidor. El **chat de su equipo** se indica en **Ajustes → Compañías → Chat Telegram** (puede ser negativo en grupos). Si ese campo está vacío, se usa `TELEGRAM_CHAT_ID` del servidor. Con token y chat, Odoo envía un mensaje cada vez que entra un **pedido nuevo desde la app**, con referencia, cliente, dirección y líneas.
 
 Útil para negocios que quieren reaccionar al instante sin estar pendientes del backend.
 

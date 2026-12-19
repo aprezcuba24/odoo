@@ -34,6 +34,11 @@ ORDER_BRIDGE_BANNER_S3_BUCKET=<bucket>
 AWS_DEFAULT_REGION=us-east-1
 AWS_ACCESS_KEY_ID=...
 AWS_SECRET_ACCESS_KEY=...
+
+# Telegram: un bot para toda la instancia. Cada compañía pone su chat en
+# Ajustes → Compañías → Chat Telegram. TELEGRAM_CHAT_ID solo es respaldo
+# si una compañía deja el campo vacío.
+# TELEGRAM_BOT_TOKEN=...
 ```
 
 `DB_USERNAME` y `GUNICORN_WORKERS` no hacen falta (defaults `admin` / `2`). `ODOO_LIST_DB` y `ODOO_PROXY_MODE` son de PaaS, no el interruptor de modo.
@@ -80,3 +85,4 @@ Slug: minúsculas, números y guiones (`mi-tienda`). Se usa en:
 - [ ] Usuario A no ve pedidos/dispositivos/gastos de B
 - [ ] API (`ODOO_MULTI_COMPANY_S3=true`): sin slug y varias compañías → `company_slug_required`
 - [ ] S3: `ODOO_MULTI_COMPANY_S3=true` → `directory_path=<bucket>/{company_id}`
+- [ ] Telegram: `TELEGRAM_BOT_TOKEN` en el servicio; cada compañía tiene su **Chat Telegram**
