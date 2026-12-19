@@ -949,8 +949,7 @@ class TestOrderBridgeApi(HttpCase):
         if parsed.query:
             path = f'{path}?{parsed.query}'
         img_res = self.url_open(path, timeout=60)
-        self.assertEqual(img_res.status_code, 200, img_res.text)
-        self.assertIn('image', (img_res.headers.get('Content-Type') or '').lower())
+        self._assert_public_image_is_real(img_res)
 
     def test_banners_list_empty_and_with_image_loads(self):
         res_empty = self.url_open('/api/order_bridge/banners', timeout=60)
@@ -985,8 +984,89 @@ class TestOrderBridgeApi(HttpCase):
         if parsed.query:
             path = f'{path}?{parsed.query}'
         img_res = self.url_open(path, timeout=60)
-        self.assertEqual(img_res.status_code, 200, img_res.text)
-        self.assertIn('image', (img_res.headers.get('Content-Type') or '').lower())
+        self._assert_public_image_is_real(img_res)
+
+    def _assert_public_image_is_real(self, response):
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertIn('image', (response.headers.get('Content-Type') or '').lower())
+        disposition = response.headers.get('Content-Disposition') or ''
+        self.assertNotIn('placeholder.png', disposition)
+
+    def _assert_public_image_is_placeholder(self, response):
+        self.assertEqual(response.status_code, 200, response.text)
+        disposition = response.headers.get('Content-Disposition') or ''
+        self.assertIn('placeholder.png', disposition)
+
+    def test_public_image_other_company_returns_real_photo(self):
+        png_b64 = (
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+        )
+        company_b = self.env['res.company'].create({
+            'name': 'OB Image Co B',
+            'order_bridge_slug': 'ob-image-co-b',
+        })
+        try:
+            tmpl = self.env['product.template'].with_company(company_b).create({
+                'name': 'Producto imagen otra compañía',
+                'sale_ok': True,
+                'order_bridge_visible': True,
+                'list_price': 4.0,
+                'company_id': company_b.id,
+                'image_1920': png_b64,
+            })
+            product = tmpl.product_variant_id
+            banner = self.env['order_bridge.banner'].create({
+                'title': 'Banner otra compañía',
+                'company_id': company_b.id,
+                'image': png_b64,
+                'active': True,
+            })
+            product_res = self.url_open(
+                f'/web/image/product.product/{product.id}/image_128',
+                timeout=60,
+            )
+            self._assert_public_image_is_real(product_res)
+            tmpl_res = self.url_open(
+                f'/web/image/product.template/{tmpl.id}/image_128',
+                timeout=60,
+            )
+            self._assert_public_image_is_real(tmpl_res)
+            banner_res = self.url_open(
+                f'/web/image/order_bridge.banner/{banner.id}/image/128x128',
+                timeout=60,
+            )
+            self._assert_public_image_is_real(banner_res)
+        finally:
+            company_b.active = False
+
+    def test_public_image_hidden_product_and_inactive_banner_are_placeholder(self):
+        png_b64 = (
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+        )
+        tmpl = self.env['product.template'].create({
+            'name': 'Producto oculto imagen OB',
+            'sale_ok': True,
+            'order_bridge_visible': False,
+            'list_price': 1.0,
+            'image_1920': png_b64,
+        })
+        product = tmpl.product_variant_id
+        banner = self.env['order_bridge.banner'].create({
+            'title': 'Banner inactivo OB',
+            'company_id': self.env.company.id,
+            'image': png_b64,
+            'active': False,
+        })
+        product_res = self.url_open(
+            f'/web/image/product.product/{product.id}/image_128',
+            timeout=60,
+        )
+        self._assert_public_image_is_placeholder(product_res)
+        banner_res = self.url_open(
+            f'/web/image/order_bridge.banner/{banner.id}/image/128x128',
+            timeout=60,
+        )
+        self._assert_public_image_is_placeholder(banner_res)
 
     def test_products_search_by_name_returns_matching_results(self):
         self.env['product.template'].create({

@@ -349,3 +349,5 @@ class TestOrderBridgeProductVariants(HttpCase):
         img_res = self.url_open(path, timeout=60)
         self.assertEqual(img_res.status_code, 200, img_res.text)
         self.assertIn('image', (img_res.headers.get('Content-Type') or '').lower())
+        disposition = img_res.headers.get('Content-Disposition') or ''
+        self.assertNotIn('placeholder.png', disposition)
