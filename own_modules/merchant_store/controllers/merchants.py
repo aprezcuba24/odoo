@@ -74,7 +74,7 @@ class MerchantStoreMerchantsController(http.Controller):
             .browse(q.neighborhood_id)
             .exists()
         )
-        if not neighborhood:
+        if not neighborhood or neighborhood.company_id != company:
             return api_json_response(SimpleErrorResponse(error='not_found'), 404)
         merchants = request.env['merchant_store.merchant'].sudo().search([
             ('company_id', '=', company.id),
@@ -126,7 +126,7 @@ class MerchantStoreMerchantsController(http.Controller):
             .browse(q.neighborhood_id)
             .exists()
         )
-        if not neighborhood:
+        if not neighborhood or neighborhood.company_id != company:
             return api_json_response(SimpleErrorResponse(error='not_found'), 404)
         amount, negotiable = merchant.get_messaging_terms(neighborhood)
         return api_json_response(

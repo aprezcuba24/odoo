@@ -24,6 +24,7 @@ class MerchantStoreMessagingPrice(models.Model):
         required=True,
         ondelete='restrict',
         index=True,
+        check_company=True,
     )
     municipality_id = fields.Many2one(
         'order_bridge.municipality',

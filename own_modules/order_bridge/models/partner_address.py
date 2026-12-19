@@ -44,7 +44,7 @@ class OrderBridgePartnerAddress(models.Model):
         ('partner_unique', 'unique(partner_id)', 'Solo una dirección Tienda Apk por contacto.'),
     ]
 
-    @api.constrains('municipality_id', 'neighborhood_id')
+    @api.constrains('municipality_id', 'neighborhood_id', 'partner_id')
     def _check_neighborhood_municipality(self):
         for addr in self:
             if addr.neighborhood_id and addr.municipality_id:
@@ -52,6 +52,17 @@ class OrderBridgePartnerAddress(models.Model):
                     raise ValidationError(
                         _('El barrio debe pertenecer al municipio indicado en la dirección.')
                     )
+            company = addr.partner_id.company_id
+            if not company:
+                continue
+            if addr.municipality_id and addr.municipality_id.company_id != company:
+                raise ValidationError(
+                    _('El municipio debe pertenecer a la compañía del contacto.')
+                )
+            if addr.neighborhood_id and addr.neighborhood_id.company_id != company:
+                raise ValidationError(
+                    _('El barrio debe pertenecer a la compañía del contacto.')
+                )
 
     @api.model
     def order_bridge_put_full(
@@ -70,7 +81,11 @@ class OrderBridgePartnerAddress(models.Model):
         """
         partner = partner.sudo()
         self = self.sudo()
-        self._order_bridge_validate_location_ids_standalone(municipality_id, neighborhood_id)
+        self._order_bridge_validate_location_ids_standalone(
+            municipality_id,
+            neighborhood_id,
+            company=partner.company_id or self.env.company,
+        )
         # Detach from company/user partners before renaming (protects res.company.name).
         partner = partner._order_bridge_detach_system_partner()
         partner.write({'name': name})
@@ -88,11 +103,21 @@ class OrderBridgePartnerAddress(models.Model):
         return partner
 
     @api.model
-    def _order_bridge_validate_location_ids_standalone(self, municipality_id, neighborhood_id):
+    def _order_bridge_validate_location_ids_standalone(
+        self,
+        municipality_id,
+        neighborhood_id,
+        company=None,
+        require_active=True,
+    ):
         if not municipality_id or not neighborhood_id:
             raise UserError(_('Debe indicar municipio y barrio.'))
-        Municipality = self.env['order_bridge.municipality'].sudo()
-        Neighborhood = self.env['order_bridge.neighborhood'].sudo()
+        Municipality = self.env['order_bridge.municipality'].sudo().with_context(
+            active_test=False
+        )
+        Neighborhood = self.env['order_bridge.neighborhood'].sudo().with_context(
+            active_test=False
+        )
         municipality = Municipality.browse(municipality_id).exists()
         if not municipality:
             raise UserError(_('Municipio no válido.'))
@@ -101,6 +126,14 @@ class OrderBridgePartnerAddress(models.Model):
             raise UserError(_('Barrio no válido.'))
         if neighborhood.municipality_id != municipality:
             raise UserError(_('El barrio no pertenece al municipio indicado.'))
+        if company and (
+            municipality.company_id != company or neighborhood.company_id != company
+        ):
+            raise UserError(_('Municipio no válido.'))
+        if require_active and (not municipality.active or not neighborhood.active):
+            if not municipality.active:
+                raise UserError(_('Municipio no válido.'))
+            raise UserError(_('Barrio no válido.'))
 
     @api.model
     def order_bridge_patch(self, partner, name=None, address=None):
@@ -143,7 +176,17 @@ class OrderBridgePartnerAddress(models.Model):
         else:
             m_id = patch_vals.get('municipality_id', False)
             n_id = patch_vals.get('neighborhood_id', False)
-        self._order_bridge_validate_location_ids_standalone(m_id, n_id)
+        location_unchanged = bool(
+            record
+            and m_id == (record.municipality_id.id if record.municipality_id else False)
+            and n_id == (record.neighborhood_id.id if record.neighborhood_id else False)
+        )
+        self._order_bridge_validate_location_ids_standalone(
+            m_id,
+            n_id,
+            company=partner.company_id or self.env.company,
+            require_active=not location_unchanged,
+        )
         if record:
             record.write(patch_vals)
         else:

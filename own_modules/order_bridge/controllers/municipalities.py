@@ -16,7 +16,11 @@ class MunicipalitiesController(http.Controller):
         csrf=False,
     )
     @api_access
-    def municipalities(self, **kwargs):
-        Municipality = request.env['order_bridge.municipality'].sudo()
-        municipalities = Municipality.search([('active', '=', True)], order='name, id')
+    def municipalities(self, catalog_company=None, product_domain=None, **kwargs):
+        company = catalog_company if catalog_company is not None else request.env.company.sudo()
+        Municipality = request.env['order_bridge.municipality'].sudo().with_company(company)
+        municipalities = Municipality.search(
+            [('active', '=', True), ('company_id', '=', company.id)],
+            order='name, id',
+        )
         return api_json_response(municipalities_list_response(municipalities))

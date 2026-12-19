@@ -110,13 +110,13 @@ En **Tienda Apk → Configuración → Datos generales** indique el **teléfono 
 
 ### Municipios y barrios
 
-Defina las **zonas donde entrega** antes de que los clientes completen su perfil:
+Defina las **zonas donde entrega su compañía** antes de que los clientes completen su perfil. Cada negocio tiene su propio listado; no se comparte con otras compañías.
 
 1. Cree los **municipios** activos.
 2. Dentro de cada municipio, cree los **barrios** correspondientes.
-3. La app lista los municipios con `GET /api/order_bridge/municipalities`; el perfil del cliente usa los **IDs** de municipio y barrio.
+3. La app lista los municipios de esa tienda con `GET /api/order_bridge/municipalities`; el perfil del cliente usa los **IDs** de municipio y barrio.
 
-Si un municipio o barrio ya está en uso en direcciones de clientes, Odoo no permitirá borrarlo hasta liberar esas referencias.
+Si un municipio o barrio ya está en uso (dirección de cliente, pedido o tarifa de mensajería), Odoo no permitirá borrarlo. En ese caso desactívelo: deja de aparecer en la app y las direcciones ya guardadas se conservan.
 
 ---
 
@@ -292,8 +292,8 @@ En **Ajustes → Usuarios** asigne los grupos de Tienda Apk:
 
 | Grupo | Perfil típico | Permisos destacados |
 |-------|---------------|---------------------|
-| **Usuario Tienda Apk** | Comercial, atención al cliente | Dispositivos, pedidos, banners, municipios, push |
-| **Responsable Tienda Apk** | Jefe de tienda / administrador | Todo lo anterior + **Datos generales** y permisos de responsable de ventas |
+| **Usuario Tienda Apk** | Comercial, atención al cliente | Dispositivos, pedidos, banners, consulta de municipios, push |
+| **Responsable Tienda Apk** | Jefe de tienda / administrador | Todo lo anterior + **Datos generales**, alta y edición de municipios/barrios, y permisos de responsable de ventas |
 
 Ambos grupos incluyen acceso de **vendedor** de Odoo para operar pedidos y contactos.
 

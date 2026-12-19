@@ -83,6 +83,7 @@ Slug: minúsculas, números y guiones (`mi-tienda`). Se usa en:
 - [ ] `company_onboarding` instalado
 - [ ] Signup + wizard OK (2 compañías de prueba)
 - [ ] Usuario A no ve pedidos/dispositivos/gastos de B
+- [ ] Cada compañía configura sus propios municipios y barrios; la API con slug A no lista los de B
 - [ ] API (`ODOO_MULTI_COMPANY_S3=true`): sin slug y varias compañías → `company_slug_required`
 - [ ] S3: `ODOO_MULTI_COMPANY_S3=true` → `directory_path=<bucket>/{company_id}`
 - [ ] Telegram: `TELEGRAM_BOT_TOKEN` en el servicio; cada compañía tiene su **Chat Telegram**

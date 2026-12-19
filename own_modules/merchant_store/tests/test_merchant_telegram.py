@@ -34,7 +34,10 @@ class TestMerchantStoreTelegramNotification(TransactionCase):
             'phone': '+5355512345',
             'company_id': cls.company.id,
         })
-        mun = cls.env['order_bridge.municipality'].create({'name': 'Boyeros'})
+        mun = cls.env['order_bridge.municipality'].create({
+            'name': 'Boyeros',
+            'company_id': cls.company.id,
+        })
         nbh = cls.env['order_bridge.neighborhood'].create({
             'name': 'Altahabana',
             'municipality_id': mun.id,

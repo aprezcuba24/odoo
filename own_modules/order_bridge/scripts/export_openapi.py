@@ -246,7 +246,7 @@ def build_spec(pkg_name: str) -> dict[str, Any]:
         },
         '/api/order_bridge/municipalities': {
             'get': {
-                'summary': 'Municipios con barrios (nomencladores Tienda Apk)',
+                'summary': 'Municipios con barrios de la compañía de la tienda',
                 'operationId': 'order_bridge_municipalities',
                 'responses': {
                     '200': _ok('MunicipalitiesListResponse'),

@@ -39,7 +39,7 @@
                         <page string="Mensajería" name="messaging_prices">
                             <field name="messaging_price_ids">
                                 <list editable="bottom">
-                                    <field name="neighborhood_id"/>
+                                    <field name="neighborhood_id" domain="[('company_id', '=', parent.company_id)]"/>
                                     <field name="municipality_id" readonly="1"/>
                                     <field name="negotiable"/>
                                     <field name="price" readonly="negotiable"/>

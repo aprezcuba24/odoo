@@ -201,6 +201,49 @@ class TestProductVisiblePush(TransactionCase):
         self, mock_registry, mock_environment, mock_send,
     ):
         self._clear_pending()
+        # Dedicated company: the shared test DB can already have APK devices on
+        # env.company (live API / leftover HttpCase data).
+        push_company = self.env['res.company'].create({'name': 'Push Target Co'})
+        partner_apk = self.env['res.partner'].create({
+            'name': 'Cliente APK Target',
+            'phone': '+5351110101',
+            'company_id': push_company.id,
+        })
+        self.env['order_bridge.device'].create({
+            'device_key': 'prod-push-apk-target-1',
+            'partner_id': partner_apk.id,
+            'company_id': push_company.id,
+            'phone': partner_apk.phone,
+            'client_channel': 'apk',
+            'active': True,
+        })
+        partner_apk_inactive = self.env['res.partner'].create({
+            'name': 'Cliente APK Target Inactivo',
+            'phone': '+5351110104',
+            'company_id': push_company.id,
+        })
+        self.env['order_bridge.device'].create({
+            'device_key': 'prod-push-apk-target-inactive-1',
+            'partner_id': partner_apk_inactive.id,
+            'company_id': push_company.id,
+            'phone': partner_apk_inactive.phone,
+            'client_channel': 'apk',
+            'active': False,
+        })
+        partner_web = self.env['res.partner'].create({
+            'name': 'Cliente Web Target',
+            'phone': '+5351110102',
+            'company_id': push_company.id,
+        })
+        self.env['order_bridge.device'].create({
+            'device_key': 'prod-push-web-target-1',
+            'partner_id': partner_web.id,
+            'company_id': push_company.id,
+            'phone': partner_web.phone,
+            'client_channel': 'web',
+            'active': True,
+        })
+
         categ = self.env['product.category'].create({'name': 'Postres'})
         tmpl = self.env['product.template'].create({
             'name': 'Helado de chocolate',
@@ -209,7 +252,7 @@ class TestProductVisiblePush(TransactionCase):
             'list_price': 250.0,
             'categ_id': categ.id,
             'description_sale': 'Crema artesanal con cacao',
-            'company_id': self.company.id,
+            'company_id': push_company.id,
             'order_bridge_visible': True,
         })
         callback = self.env.cr.postcommit._funcs[-1]
@@ -225,8 +268,12 @@ class TestProductVisiblePush(TransactionCase):
         partner_ids, title, body = args[0], args[1], args[2]
         self.assertEqual(
             set(partner_ids),
-            {self.partner_apk.id, self.partner_apk_inactive.id},
+            {partner_apk.id, partner_apk_inactive.id},
         )
+        self.assertNotIn(partner_web.id, partner_ids)
+        self.assertNotIn(self.partner_apk.id, partner_ids)
+        self.assertNotIn(self.partner_web.id, partner_ids)
+        self.assertNotIn(self.partner_other.id, partner_ids)
         self.assertFalse(kwargs.get('active_devices_only', True))
         self.assertEqual(title, 'Producto disponible')
         self.assertIn('Helado de chocolate', body)

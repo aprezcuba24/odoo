@@ -72,8 +72,8 @@
                     <field name="order_bridge_partner_address_ids" nolabel="1">
                         <list editable="bottom" create="1" delete="1">
                             <field name="street"/>
-                            <field name="municipality_id"/>
-                            <field name="neighborhood_id"/>
+                            <field name="municipality_id" domain="[('company_id', '=', parent.company_id)]"/>
+                            <field name="neighborhood_id" domain="[('municipality_id', '=', municipality_id)]"/>
                             <field name="state"/>
                             <field name="latitude"/>
                             <field name="longitude"/>

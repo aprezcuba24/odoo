@@ -558,6 +558,7 @@ class TestMerchantStoreApi(HttpCase):
         # Guardar dirección Tienda Apk del cliente antes de la compra mixta
         municipality = self.env['order_bridge.municipality'].sudo().create({
             'name': 'Playa Test',
+            'company_id': self.company_a.id,
         })
         neighborhood = self.env['order_bridge.neighborhood'].sudo().create({
             'name': 'Miramar Test',

@@ -2211,7 +2211,7 @@
             "description": "Respuesta correcta"
           }
         },
-        "summary": "Municipios con barrios (nomencladores Tienda Apk)"
+        "summary": "Municipios con barrios de la compa\u00f1\u00eda de la tienda"
       }
     },
     "/api/order_bridge/orders": {

@@ -99,4 +99,18 @@
         <field name="domain_force">[('company_id', 'in', company_ids)]</field>
         <field name="global" eval="True"/>
     </record>
+
+    <record id="order_bridge_municipality_company_rule" model="ir.rule">
+        <field name="name">Municipio Tienda Apk: multi-company</field>
+        <field name="model_id" ref="model_order_bridge_municipality"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        <field name="global" eval="True"/>
+    </record>
+
+    <record id="order_bridge_neighborhood_company_rule" model="ir.rule">
+        <field name="name">Barrio Tienda Apk: multi-company</field>
+        <field name="model_id" ref="model_order_bridge_neighborhood"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        <field name="global" eval="True"/>
+    </record>
 </odoo>

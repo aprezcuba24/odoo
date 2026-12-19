@@ -31,6 +31,7 @@ class TestMerchantStoreMessagingFee(HttpCase):
 
         cls.municipality = cls.env['order_bridge.municipality'].sudo().create({
             'name': 'Municipio Mensajería Test',
+            'company_id': cls.company_a.id,
         })
         cls.neighborhood_1 = cls.env['order_bridge.neighborhood'].sudo().create({
             'name': 'Barrio Tarifa 1',
@@ -273,6 +274,20 @@ class TestMerchantStoreMessagingFee(HttpCase):
             headers=headers_a,
         )
         self.assertEqual(resp_unknown.status_code, 404)
+
+        mun_b = self.env['order_bridge.municipality'].sudo().create({
+            'name': 'Municipio Mensajería B',
+            'company_id': self.company_b.id,
+        })
+        nbh_b = self.env['order_bridge.neighborhood'].sudo().create({
+            'name': 'Barrio Tarifa B',
+            'municipality_id': mun_b.id,
+        })
+        resp_other_nbh = self.url_open(
+            f'/api/merchant_store/messaging-prices?neighborhood_id={nbh_b.id}',
+            headers=headers_a,
+        )
+        self.assertEqual(resp_other_nbh.status_code, 404)
 
         # List all active merchants of company A for neighborhood_1
         resp_list = self.url_open(

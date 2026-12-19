@@ -44,7 +44,7 @@ Si no hay líneas de comerciantes, no llames a `/api/merchant_store/checkouts`.
 
 ## Precio de mensajería por barrio
 
-- Antes de confirmar el carrito, consulta el costo de mensajería según el `neighborhood_id` de la dirección del cliente:
+- Antes de confirmar el carrito, consulta el costo de mensajería según el `neighborhood_id` de la dirección del cliente (IDs del catálogo de municipios y barrios de esa compañía):
   - Todos los comerciantes activos de la compañía: `GET /api/merchant_store/messaging-prices?neighborhood_id={id}` → `{ neighborhood_id, currency, items: [{ merchant_id, amount, currency }] }`.
   - Un comerciante concreto: `GET /api/merchant_store/merchants/{merchant_id}/messaging-price?neighborhood_id={id}` → `{ merchant_id, neighborhood_id, amount, currency }`.
 - Si un comerciante no tiene tarifa configurada para ese barrio, `amount` es `0`.
