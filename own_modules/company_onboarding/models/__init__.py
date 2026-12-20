@@ -3,6 +3,7 @@
 from . import company_mixin
 from . import optional_app
 from . import pos_category
+from . import pos_config
 from . import product_category
 from . import product_product
 from . import product_template

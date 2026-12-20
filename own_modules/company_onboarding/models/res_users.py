@@ -21,6 +21,25 @@ class ResUsers(models.Model):
         self.ensure_one()
         return self.company_onboarding_state == 'pending'
 
+    def _company_onboarding_sync_partner_company(self):
+        """Keep the login partner on the user's company (core leaves global partners)."""
+        for user in self:
+            partner = user.partner_id
+            if partner and user.company_id and partner.company_id != user.company_id:
+                partner.sudo().write({'company_id': user.company_id.id})
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        users = super().create(vals_list)
+        users._company_onboarding_sync_partner_company()
+        return users
+
+    def write(self, vals):
+        res = super().write(vals)
+        if 'company_id' in vals:
+            self._company_onboarding_sync_partner_company()
+        return res
+
     @api.model
     def _signup_create_user(self, values):
         """Crear usuario interno pendiente de onboarding (no portal)."""

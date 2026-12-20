@@ -105,6 +105,15 @@ class ResPartner(models.Model):
         return list({*company_partner_ids, *user_partner_ids})
 
     @api.model
+    def _order_bridge_partner_company_domain(self, company):
+        """Match partners of this company, plus shared contacts in single-tenant."""
+        return [
+            '|',
+            ('company_id', '=', company.id),
+            ('company_id', '=', False),
+        ]
+
+    @api.model
     def _order_bridge_find_or_create_customer(self, phone, company):
         """Find a non-system partner for the phone, or create a person contact."""
         phone = (phone or '').strip()
@@ -120,11 +129,7 @@ class ResPartner(models.Model):
         ]
         if key:
             phone_domain = ['|'] + phone_domain + [('order_bridge_phone_key', '=', key)]
-        domain = phone_domain + [
-            '|',
-            ('company_id', '=', company.id),
-            ('company_id', '=', False),
-        ]
+        domain = phone_domain + self._order_bridge_partner_company_domain(company)
         if protected:
             domain = [('id', 'not in', protected)] + domain
         partner = self.sudo().search(domain, limit=1)

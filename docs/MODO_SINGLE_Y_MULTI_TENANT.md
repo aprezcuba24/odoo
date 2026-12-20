@@ -22,7 +22,7 @@ flowchart LR
   end
   Env --> API["API: slug obligatorio + S3 /company_id"]
   Env --> S3["fs.storage directory_path"]
-  Mod --> Rules["ir.rule productos por company_ids"]
+  Mod --> Rules["ir.rule productos, contactos y usuarios por company_ids"]
   Cos --> APK["Fallback main_company si Env off"]
 ```
 
@@ -147,7 +147,7 @@ SELECT id, name, active FROM res_company WHERE active = true;
 
 ### Por qué falla el admin en productos
 
-`company_onboarding` añade reglas globales del estilo `company_id in company_ids` sobre `product.product` / `product.template` ([`company_onboarding_security.xml`](../own_modules/company_onboarding/security/company_onboarding_security.xml)). Al crear compañías por onboarding, el administrador de sistema **no** queda enlazado a esas compañías (aislamiento intencional). Sin **Entrar**, pantallas que leen variantes de producto pueden lanzar AccessError aunque `ODOO_MULTI_COMPANY_S3=false`.
+`company_onboarding` añade reglas globales del estilo `company_id in company_ids` sobre `product.product` / `product.template`, `res.partner` y `res.users` ([`company_onboarding_security.xml`](../own_modules/company_onboarding/security/company_onboarding_security.xml)). Cada tenant solo ve sus clientes y su personal. Al crear compañías por onboarding, el administrador de sistema **no** queda enlazado a esas compañías (aislamiento intencional). Sin **Entrar**, pantallas que leen variantes de producto pueden lanzar AccessError aunque `ODOO_MULTI_COMPANY_S3=false`.
 
 ---
 

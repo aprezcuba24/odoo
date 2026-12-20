@@ -64,4 +64,73 @@
         <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
         <field name="global" eval="True"/>
     </record>
+
+    <!-- Core rules allow shared partners / all internal users; replace them in multi-tenant. -->
+    <record id="base.res_partner_rule" model="ir.rule">
+        <field name="domain_force">['|', '|', '|',
+            ('company_id', 'in', company_ids),
+            ('id', '=', user.partner_id.id),
+            ('id', 'in', [
+                user.env.ref('base.partner_root').id,
+                user.env.ref('base.public_partner').id,
+                user.env.ref('base.partner_admin').id,
+                user.env.ref('base.template_portal_user_id').sudo().partner_id.id,
+            ]),
+            ('user_ids.all_group_ids', 'in', [user.env.ref('base.group_system').id]),
+        ]</field>
+    </record>
+
+    <record id="base.res_users_rule" model="ir.rule">
+        <field name="domain_force">['|', '|', '|',
+            ('company_ids', 'in', company_ids),
+            ('id', '=', user.id),
+            ('id', 'in', [
+                user.env.ref('base.user_root').id,
+                user.env.ref('base.public_user').id,
+                user.env.ref('base.template_portal_user_id').id,
+            ]),
+            ('all_group_ids', 'in', [user.env.ref('base.group_system').id]),
+        ]</field>
+    </record>
+
+    <!-- Own-company contacts, plus platform partners needed to open chatter/forms. -->
+    <record id="res_partner_own_company_rule" model="ir.rule">
+        <field name="name">Partner: only own company</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="domain_force">['|', '|', '|',
+            ('company_id', 'in', company_ids),
+            ('id', '=', user.partner_id.id),
+            ('id', 'in', [
+                user.env.ref('base.partner_root').id,
+                user.env.ref('base.public_partner').id,
+                user.env.ref('base.partner_admin').id,
+                user.env.ref('base.template_portal_user_id').sudo().partner_id.id,
+            ]),
+            ('user_ids.all_group_ids', 'in', [user.env.ref('base.group_system').id]),
+        ]</field>
+        <field name="global" eval="True"/>
+    </record>
+
+    <record id="res_users_own_company_rule" model="ir.rule">
+        <field name="name">User: only own companies</field>
+        <field name="model_id" ref="base.model_res_users"/>
+        <field name="domain_force">['|', '|', '|',
+            ('company_ids', 'in', company_ids),
+            ('id', '=', user.id),
+            ('id', 'in', [
+                user.env.ref('base.user_root').id,
+                user.env.ref('base.public_user').id,
+                user.env.ref('base.template_portal_user_id').id,
+            ]),
+            ('all_group_ids', 'in', [user.env.ref('base.group_system').id]),
+        ]</field>
+        <field name="global" eval="True"/>
+    </record>
+
+    <record id="order_bridge_partner_address_own_company_rule" model="ir.rule">
+        <field name="name">Tienda Apk address: only own company</field>
+        <field name="model_id" ref="order_bridge.model_order_bridge_partner_address"/>
+        <field name="domain_force">[('partner_id.company_id', 'in', company_ids)]</field>
+        <field name="global" eval="True"/>
+    </record>
 </odoo>
