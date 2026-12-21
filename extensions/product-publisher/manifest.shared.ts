@@ -8,17 +8,37 @@ export function loadBuildEnv(mode: string): Record<string, string> {
   return loadEnv(mode, rootDir, '')
 }
 
-export function resolveOdooOrigin(): string {
-  const raw = process.env.VITE_ODOO_ORIGIN || 'http://localhost:8069'
+const DEFAULT_ODOO_ORIGIN = 'http://localhost:8069'
+
+function parseOdooOrigin(raw: string): string | null {
+  const trimmed = raw.trim()
+  if (!trimmed) return null
   try {
-    return new URL(raw).origin
+    return new URL(trimmed).origin
   } catch {
-    return 'http://localhost:8069'
+    return null
   }
 }
 
+export function resolveOdooOrigins(): string[] {
+  const rawList = process.env.VITE_ODOO_ORIGINS?.trim()
+  const source = rawList || process.env.VITE_ODOO_ORIGIN || DEFAULT_ODOO_ORIGIN
+  const seen = new Set<string>()
+  const origins: string[] = []
+
+  for (const token of source.split(',')) {
+    const origin = parseOdooOrigin(token)
+    if (!origin || seen.has(origin)) continue
+    seen.add(origin)
+    origins.push(origin)
+  }
+
+  return origins.length > 0 ? origins : [DEFAULT_ODOO_ORIGIN]
+}
+
 export function buildManifest(): Record<string, unknown> {
-  const odooOrigin = resolveOdooOrigin()
+  const odooOrigins = resolveOdooOrigins()
+  const odooMatches = odooOrigins.map((origin) => `${origin}/*`)
 
   return {
     manifest_version: 3,
@@ -45,7 +65,7 @@ export function buildManifest(): Record<string, unknown> {
       type: 'module',
     },
     permissions: ['storage', 'tabs'],
-    host_permissions: ['https://web.whatsapp.com/*', `${odooOrigin}/*`],
+    host_permissions: ['https://web.whatsapp.com/*', ...odooMatches],
     content_scripts: [
       {
         matches: ['https://web.whatsapp.com/*'],
@@ -53,7 +73,7 @@ export function buildManifest(): Record<string, unknown> {
         run_at: 'document_idle',
       },
       {
-        matches: [`${odooOrigin}/*`],
+        matches: odooMatches,
         js: ['odoo-bridge.js'],
         run_at: 'document_idle',
       },

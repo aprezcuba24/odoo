@@ -121,11 +121,11 @@ sequenceDiagram
 ## Checklist
 
 - [x] **0. Este documento.** `docs/product-publisher-multitenant/PRODUCT_PUBLISHER_MULTITENANT.md`.
-- [ ] **1. Varios orígenes.** El puente se inyecta en single-tenant, multi-tenant y local.
+- [x] **1. Varios orígenes.** El puente se inyecta en single-tenant, multi-tenant y local. Plan: [`01-varios-origenes.md`](01-varios-origenes.md).
 - [ ] **2. Aislamiento por compañía.** El publicador de un usuario tenant solo entrega su catálogo y sus mensajes.
 - [ ] **3. Cola etiquetada.** WhatsApp muestra de qué origen y compañía vino la cola (etiqueta, no credencial).
 - [ ] **4. Docs de uso.** README de la extensión y guía Tienda Apk.
 
 ## Siguiente paso
 
-Abrir el **punto 1** con un plan corto en `docs/product-publisher-multitenant/01-varios-origenes.md`.
+Abrir el **punto 2** con un plan corto en `docs/product-publisher-multitenant/02-aislamiento-compania.md`.

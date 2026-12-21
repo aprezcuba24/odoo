@@ -10,6 +10,7 @@ function writeManifestPlugin(mode: string): Plugin {
     name: 'odoo-pp-write-manifest',
     closeBundle() {
       const env = loadBuildEnv(mode)
+      if (env.VITE_ODOO_ORIGINS) process.env.VITE_ODOO_ORIGINS = env.VITE_ODOO_ORIGINS
       if (env.VITE_ODOO_ORIGIN) process.env.VITE_ODOO_ORIGIN = env.VITE_ODOO_ORIGIN
       const manifest = buildManifest()
       const outPath = path.resolve(rootDir, 'dist/manifest.json')
