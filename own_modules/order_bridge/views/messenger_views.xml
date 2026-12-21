@@ -47,8 +47,10 @@
                     </group>
                     <div class="alert alert-info" role="alert" colspan="2">
                         Use el botón de copiar junto a la clave API e introdúzcala en la aplicación de mensajería
-                        (cabecera <code>X-Api-Key</code>). No la incluya en la APK de clientes ni en repositorios.
-                        Los módulos concedidos se consultan con <code>GET /api/mobile/v1/modules</code>.
+                        de esta instancia Odoo (cabecera <code>X-Api-Key</code>). La clave pertenece a la compañía
+                        del mensajero y no sirve en otra instancia ni en la APK de clientes. No la incluya en
+                        repositorios. Los módulos concedidos se consultan con
+                        <code>GET /api/mobile/v1/modules</code>.
                     </div>
                 </sheet>
             </form>

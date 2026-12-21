@@ -112,9 +112,9 @@ class OrderBridgeTransfer(models.Model):
         help='Indica si esta transferencia ya tiene cobros aplicados a pedidos con deuda.',
     )
 
-    _transfer_type_code_unique = models.Constraint(
-        'unique(transfer_type, code)',
-        'Ya existe una transferencia con ese tipo y código.',
+    _company_transfer_type_code_unique = models.Constraint(
+        'unique(company_id, transfer_type, code)',
+        'Ya existe una transferencia con ese tipo y código en esta compañía.',
     )
 
     @api.depends('payment_ids')
@@ -178,7 +178,7 @@ class OrderBridgeTransfer(models.Model):
         if amount <= 0:
             raise UserError(_('El importe debe ser un número mayor que cero.'))
 
-        existing = self._find_by_code(transfer_type, code)
+        existing = self._find_by_code(transfer_type, code, company)
         if existing:
             if self.env.context.get('order_bridge_transfer_from_api'):
                 return existing
@@ -210,9 +210,15 @@ class OrderBridgeTransfer(models.Model):
         return transfer
 
     @api.model
-    def _find_by_code(self, transfer_type, code):
+    def _find_by_code(self, transfer_type, code, company):
+        """Return the transfer for ``code`` in ``company``, or empty."""
+        company_id = company.id if company else self.env.company.id
         return self.with_context(active_test=False).search(
-            [('transfer_type', '=', transfer_type), ('code', '=', code)],
+            [
+                ('transfer_type', '=', transfer_type),
+                ('code', '=', code),
+                ('company_id', '=', company_id),
+            ],
             limit=1,
         )
 
@@ -230,8 +236,10 @@ class OrderBridgeTransfer(models.Model):
     @api.model
     def process_mobile_payment(self, messenger, phone, amount, code, order=None):
         """API helper: register a mobile notice and optionally link it to an order."""
-        self = self.sudo().with_context(order_bridge_transfer_from_api=True)
-        transfer = self._find_by_code('mobile', code)
+        self = self.sudo().with_company(messenger.company_id).with_context(
+            order_bridge_transfer_from_api=True,
+        )
+        transfer = self._find_by_code('mobile', code, messenger.company_id)
         if transfer:
             transfer.lock_for_update()
             transfer.invalidate_recordset()
@@ -295,6 +303,9 @@ class OrderBridgeTransfer(models.Model):
         """
         transfer_type = vals.get('transfer_type') or 'mobile'
         code = vals.get('code')
+        company = self.env['res.company'].browse(
+            vals.get('company_id') or self.env.company.id
+        )
         try:
             with self.env.cr.savepoint(), mute_logger('odoo.sql_db'):
                 return (
@@ -302,7 +313,7 @@ class OrderBridgeTransfer(models.Model):
                     True,
                 )
         except IntegrityError:
-            existing = self._find_by_code(transfer_type, code)
+            existing = self._find_by_code(transfer_type, code, company)
             if existing:
                 return existing, False
             raise

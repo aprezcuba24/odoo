@@ -15,7 +15,7 @@
                     />
                     <field
                         name="fcm_topic"
-                        placeholder="com_culabs_odooshop_all"
+                        placeholder="topic_name"
                         invisible="target_mode != 'topic'"
                     />
                 </group>

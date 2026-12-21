@@ -63,7 +63,13 @@ def _resolve_messenger_order(messenger, order_identifier):
     """Find a sale.order belonging to the authenticated messenger, or None."""
     if not order_identifier or not order_identifier.isdigit():
         return None
-    order = request.env['sale.order'].sudo().browse(int(order_identifier)).exists()
+    order = (
+        request.env['sale.order']
+        .sudo()
+        .with_company(messenger.company_id)
+        .browse(int(order_identifier))
+        .exists()
+    )
     if not order:
         return None
     if order.order_bridge_messenger_id.id != messenger.id:
@@ -90,6 +96,7 @@ class MobilePaymentsController(http.Controller):
         messenger = resolve_messenger()
         if not messenger or not messenger_has_module(messenger, MODULE_PAYMENTS):
             return _json({'error': 'unauthorized'}, 401)
+        messenger = messenger.with_company(messenger.company_id)
 
         body = request.httprequest.get_data(cache=True, as_text=True) or ''
         parsed, error = _parse_payment_body(body)
@@ -103,12 +110,17 @@ class MobilePaymentsController(http.Controller):
                 return _json({'error': 'order_not_found'}, 404)
 
         try:
-            result, backend_response = request.env['order_bridge.transfer'].sudo().process_mobile_payment(
-                messenger,
-                parsed['phone'],
-                parsed['amount'],
-                parsed['code'],
-                order=order,
+            result, backend_response = (
+                request.env['order_bridge.transfer']
+                .sudo()
+                .with_company(messenger.company_id)
+                .process_mobile_payment(
+                    messenger,
+                    parsed['phone'],
+                    parsed['amount'],
+                    parsed['code'],
+                    order=order,
+                )
             )
         except TransferLinkedToOtherOrderError:
             return _json({'error': 'transfer_linked_to_other_order'}, 409)

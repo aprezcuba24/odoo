@@ -41,7 +41,30 @@ def _resolve_delivery_messenger():
     messenger = resolve_messenger()
     if not messenger or not messenger_has_module(messenger, MODULE_DELIVERY):
         return None
-    return messenger
+    return messenger.with_company(messenger.company_id)
+
+
+def _messenger_sale_order(messenger):
+    """``sale.order`` sudo env bound to the messenger company."""
+    return request.env['sale.order'].sudo().with_company(messenger.company_id)
+
+
+def _resolve_delivery_order(messenger, identifier):
+    """Return the messenger's order for ``identifier``, or empty if not found."""
+    Order = _messenger_sale_order(messenger)
+    order_id = _parse_order_identifier(identifier)
+    if order_id is None:
+        return Order.browse()
+    order = Order.browse(order_id).exists()
+    if not order:
+        return Order.browse()
+    if order.order_bridge_messenger_id.id != messenger.id:
+        return Order.browse()
+    if order.company_id.id != messenger.company_id.id:
+        return Order.browse()
+    if order.order_bridge_origin not in ('app', 'admin'):
+        return Order.browse()
+    return order
 
 
 def _parse_order_identifier(identifier: str):
@@ -127,9 +150,10 @@ class MobileDeliveriesController(http.Controller):
         messenger = _resolve_delivery_messenger()
         if not messenger:
             return _json({'error': 'unauthorized'}, 401)
-        orders = request.env['sale.order'].sudo().search(
+        orders = _messenger_sale_order(messenger).search(
             [
                 ('order_bridge_messenger_id', '=', messenger.id),
+                ('company_id', '=', messenger.company_id.id),
                 ('order_bridge_store_state', '=', STATE_READY_FOR_DELIVERY),
                 ('order_bridge_origin', 'in', ('app', 'admin')),
             ],
@@ -163,17 +187,8 @@ class MobileDeliveriesController(http.Controller):
         if not device_ts:
             return _json({'error': 'invalid_device_timestamp'}, 400)
 
-        order_id = _parse_order_identifier(identifier)
-        if order_id is None:
-            return _json({'error': 'not_found'}, 404)
-
-        Order = request.env['sale.order'].sudo()
-        order = Order.browse(order_id).exists()
+        order = _resolve_delivery_order(messenger, identifier)
         if not order:
-            return _json({'error': 'not_found'}, 404)
-        if order.order_bridge_messenger_id.id != messenger.id:
-            return _json({'error': 'not_found'}, 404)
-        if order.order_bridge_origin not in ('app', 'admin'):
             return _json({'error': 'not_found'}, 404)
 
         try:
@@ -206,10 +221,19 @@ class MobileDeliveriesController(http.Controller):
             if payment_error:
                 return _json({'error': payment_error}, 400)
 
-            Transfer = request.env['order_bridge.transfer'].sudo().with_context(active_test=False)
+            Transfer = (
+                request.env['order_bridge.transfer']
+                .sudo()
+                .with_company(messenger.company_id)
+                .with_context(active_test=False)
+            )
             for code in payment['transfer_codes']:
                 transfer = Transfer.search(
-                    [('transfer_type', '=', 'mobile'), ('code', '=', code)],
+                    [
+                        ('transfer_type', '=', 'mobile'),
+                        ('code', '=', code),
+                        ('company_id', '=', messenger.company_id.id),
+                    ],
                     limit=1,
                 )
                 if not transfer or not transfer.payment_ids.filtered(lambda p: p.order_id.id == order.id):
@@ -270,17 +294,8 @@ class MobileDeliveriesController(http.Controller):
         if not note_text or len(note_text) > DELIVERY_NOTE_MAX_LENGTH:
             return _json({'error': 'invalid_note'}, 400)
 
-        order_id = _parse_order_identifier(identifier)
-        if order_id is None:
-            return _json({'error': 'not_found'}, 404)
-
-        Order = request.env['sale.order'].sudo()
-        order = Order.browse(order_id).exists()
+        order = _resolve_delivery_order(messenger, identifier)
         if not order:
-            return _json({'error': 'not_found'}, 404)
-        if order.order_bridge_messenger_id.id != messenger.id:
-            return _json({'error': 'not_found'}, 404)
-        if order.order_bridge_origin not in ('app', 'admin'):
             return _json({'error': 'not_found'}, 404)
 
         try:
@@ -292,10 +307,15 @@ class MobileDeliveriesController(http.Controller):
         if order.order_bridge_store_state not in (STATE_READY_FOR_DELIVERY, STATE_DELIVERED):
             return _json({'error': 'conflict'}, 409)
 
-        note = request.env['order_bridge.delivery.note'].sudo().create({
-            'order_id': order.id,
-            'author': 'messenger',
-            'body': note_text,
-            'messenger_id': messenger.id,
-        })
+        note = (
+            request.env['order_bridge.delivery.note']
+            .sudo()
+            .with_company(messenger.company_id)
+            .create({
+                'order_id': order.id,
+                'author': 'messenger',
+                'body': note_text,
+                'messenger_id': messenger.id,
+            })
+        )
         return _json(delivery_note_to_remote(note), 201)

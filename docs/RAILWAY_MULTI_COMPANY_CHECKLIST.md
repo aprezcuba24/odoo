@@ -73,6 +73,7 @@ Slug: minúsculas, números y guiones (`mi-tienda`). Se usa en:
 |-------|---------------------------|
 | Backend web (`/odoo`) | Usuario autenticado → `company_ids` / `env.company` |
 | API Tienda Apk | Con `ODOO_MULTI_COMPANY_S3=true`: slug / header / subdominio (sin slug → `company_slug_required`). Tras registro, el `device` guarda `company_id` |
+| APK de mensajería | Host de esta instancia (`https://odoo.vendelo360.app/api/mobile/v1`). Clave `X-Api-Key` del mensajero de esa compañía. No usa slug |
 | MCP JSON-2 | API key del usuario → su única compañía |
 
 ---

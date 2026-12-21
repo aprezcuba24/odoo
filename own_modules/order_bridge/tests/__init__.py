@@ -8,6 +8,7 @@ from . import test_local_dotenv
 from . import test_messaging_guide
 from . import test_mobile_deliveries
 from . import test_mobile_modules_payments
+from . import test_mobile_multi_company_api
 from . import test_multi_company_isolation
 from . import test_municipality_company
 from . import test_multi_currency
