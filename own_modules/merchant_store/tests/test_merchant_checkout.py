@@ -304,40 +304,36 @@ class TestMerchantStoreCheckout(TransactionCase):
         self.assertFalse(order.client_checkout_id)
         self.assertFalse(order.order_bridge_order_id)
 
-    def test_checkout_appends_to_reviewing_suborder_with_device(self):
+    def test_checkout_creates_separate_suborder_while_reviewing_with_device(self):
         device = self.env['order_bridge.device'].create({
-            'device_key': 'checkout-append-device',
+            'device_key': 'checkout-separate-device',
             'phone': '+3460011401',
             'partner_id': self.partner_a.id,
             'company_id': self.company_a.id,
         })
         first = self._checkout(
             [{'product_id': self.merchant_product_a.product_variant_id.id, 'qty': 1}],
-            checkout_id='checkout-append-1',
+            checkout_id='checkout-separate-1',
             device=device,
         )
         self.assertEqual(len(first), 1)
         second = self._checkout(
             [{'product_id': self.merchant_product_a.product_variant_id.id, 'qty': 2}],
-            checkout_id='checkout-append-2',
+            checkout_id='checkout-separate-2',
             device=device,
         )
-        self.assertEqual(first, second)
-        self.assertEqual(first.order_line.product_uom_qty, 3.0)
-        self.assertEqual(first.client_checkout_id, 'checkout-append-1')
+        self.assertNotEqual(first, second)
+        self.assertEqual(len(second), 1)
+        self.assertEqual(first.order_line.product_uom_qty, 1.0)
+        self.assertEqual(second.order_line.product_uom_qty, 2.0)
+        self.assertEqual(first.client_checkout_id, 'checkout-separate-1')
+        self.assertEqual(second.client_checkout_id, 'checkout-separate-2')
+        self.assertEqual(first.order_bridge_store_state, 'reviewing')
+        self.assertEqual(second.order_bridge_store_state, 'reviewing')
         retry = self._checkout(
             [{'product_id': self.merchant_product_a.product_variant_id.id, 'qty': 9}],
-            checkout_id='checkout-append-2',
+            checkout_id='checkout-separate-2',
             device=device,
         )
-        self.assertEqual(retry, first)
-        self.assertEqual(first.order_line.product_uom_qty, 3.0)
-
-        first.action_order_bridge_negotiate()
-        third = self._checkout(
-            [{'product_id': self.merchant_product_a.product_variant_id.id, 'qty': 1}],
-            checkout_id='checkout-append-3',
-            device=device,
-        )
-        self.assertNotEqual(third, first)
-        self.assertEqual(third.order_line.product_uom_qty, 1.0)
+        self.assertEqual(retry, second)
+        self.assertEqual(second.order_line.product_uom_qty, 2.0)

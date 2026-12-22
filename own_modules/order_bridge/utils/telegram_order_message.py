@@ -68,8 +68,3 @@ def _format_order_message(order, *, title: str) -> str:
 def format_order_created_message(order) -> str:
     """Mensaje de Telegram para un pedido recién creado."""
     return _format_order_message(order, title='*🛒 Nueva orden*')
-
-
-def format_order_updated_message(order) -> str:
-    """Mensaje de Telegram cuando se agregan productos a un pedido en revisión."""
-    return _format_order_message(order, title='*🛒 Actualización de orden*')

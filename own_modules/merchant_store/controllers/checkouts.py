@@ -39,7 +39,7 @@ class MerchantStoreCheckoutsController(http.Controller):
         Order = request.env['sale.order'].sudo()
 
         existing = Order.merchant_store_find_idempotent_checkout(
-            company, partner, checkout_id, device=device,
+            company, partner, checkout_id,
         )
         if existing:
             if existing.partner_id != partner:
@@ -106,7 +106,7 @@ class MerchantStoreCheckoutsController(http.Controller):
             )
         except IntegrityError:
             existing = Order.merchant_store_find_idempotent_checkout(
-                company, partner, checkout_id, device=device,
+                company, partner, checkout_id,
             )
             if existing and existing.partner_id == partner:
                 return api_json_response(

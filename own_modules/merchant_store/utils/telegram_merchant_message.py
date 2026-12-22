@@ -74,8 +74,3 @@ def _format_merchant_order_message(order, *, title: str) -> str:
 def format_merchant_order_created_message(order) -> str:
     """Mensaje de Telegram para una suborden de comercio recién creada."""
     return _format_merchant_order_message(order, title='*🏪 Compra en comercio*')
-
-
-def format_merchant_order_updated_message(order) -> str:
-    """Mensaje de Telegram cuando se agregan productos a una suborden en revisión."""
-    return _format_merchant_order_message(order, title='*🏪 Actualización de orden*')

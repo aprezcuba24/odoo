@@ -77,8 +77,6 @@ class TestPurchasePayment(HttpCase):
         )
         self.assertEqual(res_order.status_code, 200)
         order_1 = self.env['sale.order'].browse(res_order.json()['id'])
-        # Leave reviewing so the next POST creates a second order for the same purchase.
-        order_1.action_order_bridge_negotiate()
 
         # Second order in the same purchase
         res_order_2 = self.url_open(

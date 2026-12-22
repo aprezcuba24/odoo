@@ -121,22 +121,6 @@ class TestMerchantStoreTelegramNotification(TransactionCase):
         text = format_merchant_order_created_message(orders[0])
         self.assertIn('💳 *PAGO DIGITAL*', text)
 
-    def test_format_merchant_order_updated_message_title(self):
-        from odoo.addons.merchant_store.utils.telegram_merchant_message import (
-            format_merchant_order_updated_message,
-        )
-
-        orders = self.env['sale.order'].merchant_store_checkout(
-            self.company,
-            self.partner,
-            'tg-checkout-updated',
-            [{'product_id': self.product_a.product_variant_id.id, 'qty': 1}],
-        )
-        text = format_merchant_order_updated_message(orders[0])
-        self.assertIn('*🏪 Actualización de orden*', text)
-        self.assertNotIn('*🏪 Compra en comercio*', text)
-        self.assertIn('*Productos de este comercio*', text)
-
     def test_format_merchant_message_includes_shipping_and_grand_total(self):
         nbh = self.partner.order_bridge_partner_address_ids[:1].neighborhood_id
         self.env['merchant_store.messaging_price'].sudo().create({

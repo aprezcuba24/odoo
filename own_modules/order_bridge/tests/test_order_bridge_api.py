@@ -521,8 +521,6 @@ class TestOrderBridgeApi(HttpCase):
         self.assertFalse(omit_body.get('digital_payment'))
         omit_order = self.env['sale.order'].browse(omit_body['id'])
         self.assertFalse(omit_order.order_bridge_digital_payment)
-        # Leave reviewing so the next POST creates a separate order for the flag case.
-        omit_order.action_order_bridge_negotiate()
 
         flagged = self.url_open(
             '/api/order_bridge/orders',
@@ -540,7 +538,6 @@ class TestOrderBridgeApi(HttpCase):
         flagged_order = self.env['sale.order'].browse(flagged_body['id'])
         self.assertTrue(flagged_order.order_bridge_digital_payment)
         self.assertNotEqual(flagged_order.id, omit_order.id)
-        flagged_order.action_order_bridge_negotiate()
 
         null_res = self.url_open(
             '/api/order_bridge/orders',
@@ -1367,12 +1364,12 @@ class TestOrderBridgeApi(HttpCase):
         self.assertEqual(created_first.get('discount_amount'), 10.0)
         self.assertEqual(created_second.get('discount_amount'), 10.0)
 
-    def test_orders_post_appends_to_reviewing_order(self):
+    def test_orders_post_creates_separate_order_while_reviewing(self):
         from odoo.addons.order_bridge.schemas.responses import OrderCreatedResponse
 
         key = self._order_bridge_register_device('60011410')
-        product_a = self._order_bridge_create_visible_product('Append A OB', 10.0)
-        product_b = self._order_bridge_create_visible_product('Append B OB', 7.0)
+        product_a = self._order_bridge_create_visible_product('Separate A OB', 10.0)
+        product_b = self._order_bridge_create_visible_product('Separate B OB', 7.0)
         auth = {'Authorization': f'Bearer {key}', 'Content-Type': 'application/json'}
 
         first_client_id = str(uuid.uuid4())
@@ -1409,23 +1406,32 @@ class TestOrderBridgeApi(HttpCase):
         self.assertEqual(second.status_code, 200, second.text)
         created_second = json.loads(second.text)
         self.assertEqual(set(created_second.keys()), set(OrderCreatedResponse.model_fields.keys()))
-        self.assertEqual(created_second['id'], created_first['id'])
-        self.assertEqual(created_second.get('amount_total'), 10.0 + 20.0 + 7.0)
+        self.assertNotEqual(created_second['id'], created_first['id'])
+        self.assertEqual(created_second.get('store_state'), 'reviewing')
+        self.assertEqual(created_second.get('amount_total'), 20.0 + 7.0)
 
-        order = self.env['sale.order'].browse(created_first['id'])
+        first_order = self.env['sale.order'].browse(created_first['id'])
+        second_order = self.env['sale.order'].browse(created_second['id'])
+        self.assertEqual(first_order.order_bridge_store_state, 'reviewing')
         self.assertEqual(
             self.env['sale.order'].search_count([
                 ('order_bridge_device_id.device_key', '=', key),
                 ('order_bridge_origin', '=', 'app'),
             ]),
-            1,
+            2,
         )
-        lines_by_product = {
+        first_lines = {
             line.product_id.id: line.product_uom_qty
-            for line in order.order_line.filtered(lambda l: not l.display_type and l.product_id)
+            for line in first_order.order_line.filtered(lambda l: not l.display_type and l.product_id)
         }
-        self.assertEqual(lines_by_product[product_a.id], 3.0)
-        self.assertEqual(lines_by_product[product_b.id], 1.0)
+        second_lines = {
+            line.product_id.id: line.product_uom_qty
+            for line in second_order.order_line.filtered(lambda l: not l.display_type and l.product_id)
+        }
+        self.assertEqual(first_lines[product_a.id], 1.0)
+        self.assertNotIn(product_b.id, first_lines)
+        self.assertEqual(second_lines[product_a.id], 2.0)
+        self.assertEqual(second_lines[product_b.id], 1.0)
 
         retry = self.url_open(
             '/api/order_bridge/orders',
@@ -1439,27 +1445,12 @@ class TestOrderBridgeApi(HttpCase):
         )
         self.assertEqual(retry.status_code, 200, retry.text)
         retry_body = json.loads(retry.text)
-        self.assertEqual(retry_body['id'], created_first['id'])
-        order.invalidate_recordset()
+        self.assertEqual(retry_body['id'], created_second['id'])
+        second_order.invalidate_recordset()
         self.assertEqual(
-            order.order_line.filtered(lambda l: l.product_id == product_b).product_uom_qty,
+            second_order.order_line.filtered(lambda l: l.product_id == product_b).product_uom_qty,
             1.0,
         )
-
-        order.action_order_bridge_negotiate()
-        third = self.url_open(
-            '/api/order_bridge/orders',
-            data=json.dumps({
-                'client_order_id': str(uuid.uuid4()),
-                'lines': [{'product_id': product_a.id, 'qty': 1}],
-            }),
-            headers=auth,
-            method='POST',
-            timeout=60,
-        )
-        self.assertEqual(third.status_code, 200, third.text)
-        created_third = json.loads(third.text)
-        self.assertNotEqual(created_third['id'], created_first['id'])
         self.assertEqual(
             self.env['sale.order'].search_count([
                 ('order_bridge_device_id.device_key', '=', key),

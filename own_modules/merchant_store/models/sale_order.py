@@ -13,7 +13,6 @@ from odoo.addons.order_bridge.listeners.store_state_push_listener import (
 )
 from odoo.addons.order_bridge.utils.constant import (
     ORDER_BRIDGE_ALLOWED_STORE_TRANSITIONS,
-    STATE_REVIEWING,
 )
 from odoo.addons.order_bridge.utils.currency import (
     can_convert_currency,
@@ -23,7 +22,6 @@ from odoo.addons.order_bridge.utils.telegram_client import send_message
 
 from ..utils.telegram_merchant_message import (
     format_merchant_order_created_message,
-    format_merchant_order_updated_message,
 )
 
 
@@ -383,22 +381,6 @@ class SaleOrder(models.Model):
                     text = format_merchant_order_created_message(order)
                     send_message(text, order_ref=order.name, company=order.company_id)
 
-    def _order_bridge_schedule_order_updated_notification(self):
-        """Send Telegram update for merchant suborders when lines are appended."""
-        self.ensure_one()
-        if not self.merchant_id:
-            return super()._order_bridge_schedule_order_updated_notification()
-        order_id = self.id
-        dbname = self.env.cr.dbname
-
-        @self.env.cr.postcommit.add
-        def _send_merchant_order_updated_telegram():
-            with Registry(dbname).cursor() as cr:
-                order = api.Environment(cr, SUPERUSER_ID, {})['sale.order'].browse(order_id).exists()
-                if order and order.merchant_id:
-                    text = format_merchant_order_updated_message(order)
-                    send_message(text, order_ref=order.name, company=order.company_id)
-
     def action_confirm(self):
         merchant_orders = self.filtered('merchant_id')
         if merchant_orders:
@@ -412,65 +394,16 @@ class SaleOrder(models.Model):
         return super().action_confirm()
 
     @api.model
-    def merchant_store_find_idempotent_checkout(self, company, partner, client_checkout_id, device=None):
+    def merchant_store_find_idempotent_checkout(self, company, partner, client_checkout_id):
         """Return existing merchant suborders for this checkout key, or empty."""
         checkout_id = (client_checkout_id or '').strip()
         if not checkout_id:
             return self.browse()
-        existing = self.search([
+        return self.search([
             ('company_id', '=', company.id),
             ('client_checkout_id', '=', checkout_id),
             ('merchant_id', '!=', False),
         ])
-        if existing:
-            return existing
-        if not device:
-            return self.browse()
-        links = self.env['order_bridge.client_order'].sudo().search([
-            ('device_id', '=', device.id),
-            ('client_key', '=', checkout_id),
-            ('order_id.merchant_id', '!=', False),
-            ('order_id.company_id', '=', company.id),
-        ])
-        orders = links.mapped('order_id').filtered(
-            lambda o: o.partner_id == partner and o.merchant_id
-        )
-        return orders
-
-    @api.model
-    def merchant_store_find_open_reviewing(
-        self,
-        device,
-        partner,
-        company,
-        merchant,
-        pricelist,
-        payment_method,
-        client_purchase_id=None,
-    ):
-        """Return the newest reviewing draft suborder for this merchant, or empty."""
-        domain = [
-            ('merchant_id', '=', merchant.id),
-            ('partner_id', '=', partner.id),
-            ('company_id', '=', company.id),
-            ('order_bridge_store_state', '=', STATE_REVIEWING),
-            ('state', '=', 'draft'),
-            ('locked', '=', False),
-            ('pricelist_id', '=', pricelist.id),
-            ('order_bridge_payment_mode', '=', payment_method or 'offline'),
-        ]
-        if device:
-            domain.append(('order_bridge_device_id', '=', device.id))
-        candidates = self.search(domain, order='date_order desc, id desc')
-        purchase_id = (client_purchase_id or '').strip() or False
-        for order in candidates:
-            if order._order_bridge_has_open_payment_attempt():
-                continue
-            existing_purchase = (order.order_bridge_purchase_id or '').strip() or False
-            if existing_purchase and purchase_id and existing_purchase != purchase_id:
-                continue
-            return order
-        return self.browse()
 
     @api.model
     def merchant_store_checkout(
@@ -490,8 +423,7 @@ class SaleOrder(models.Model):
 
         ``lines`` is a sequence of dicts with ``product_id`` and ``qty``.
         If suborders for ``client_checkout_id`` already exist in ``company``, they
-        are returned unchanged (first call wins). Otherwise each merchant's lines
-        are appended to that merchant's open reviewing suborder when compatible.
+        are returned unchanged (first call wins).
         """
         company.ensure_one()
         partner.ensure_one()
@@ -502,7 +434,7 @@ class SaleOrder(models.Model):
             raise UserError(_('El checkout no tiene líneas.'))
 
         existing = self.merchant_store_find_idempotent_checkout(
-            company, partner, checkout_id, device=device,
+            company, partner, checkout_id,
         )
         if existing:
             return existing
@@ -533,37 +465,6 @@ class SaleOrder(models.Model):
         )
         result = Order.browse()
         for merchant, merchant_lines in by_merchant.items():
-            # Append only when the APK device is known so retries can register
-            # client_checkout_id against that device (model call sites without a
-            # device keep creating a new suborder per checkout).
-            open_order = Order.browse()
-            if device:
-                open_order = Order.merchant_store_find_open_reviewing(
-                    device,
-                    partner,
-                    company,
-                    merchant,
-                    pricelist,
-                    payment_method,
-                    client_purchase_id=client_purchase_id,
-                )
-            if open_order:
-                append_lines = [
-                    {'product_id': product.id, 'qty': qty}
-                    for product, qty in merchant_lines
-                ]
-                open_order.order_bridge_append_lines(
-                    append_lines,
-                    device=device,
-                    client_key=checkout_id,
-                    digital_payment=bool(digital_payment),
-                    client_purchase_id=client_purchase_id,
-                )
-                if linked and not open_order.order_bridge_order_id:
-                    open_order._merchant_store_link_reviewing_siblings(linked)
-                result |= open_order
-                continue
-
             vals = {
                 'partner_id': partner.id,
                 'merchant_id': merchant.id,
@@ -588,24 +489,6 @@ class SaleOrder(models.Model):
                 vals['order_bridge_device_id'] = device.id
             result |= Order.create(vals)
         return result
-
-    def _merchant_store_link_reviewing_siblings(self, linked):
-        """Attach ``linked`` to this suborder and same-checkout siblings without a link."""
-        self.ensure_one()
-        if not linked or self.order_bridge_order_id:
-            return
-        if self.client_checkout_id:
-            siblings = self.search([
-                ('company_id', '=', self.company_id.id),
-                ('client_checkout_id', '=', self.client_checkout_id),
-                ('merchant_id', '!=', False),
-            ])
-        else:
-            siblings = self
-        existing_links = siblings.mapped('order_bridge_order_id')
-        if existing_links:
-            return
-        siblings.write({'order_bridge_order_id': linked.id})
 
     @api.model
     def _merchant_store_validate_linked_order(self, company, linked):
