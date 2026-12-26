@@ -2,9 +2,13 @@
 
 import json
 import uuid
+from types import SimpleNamespace
 
-from odoo.exceptions import AccessError, UserError
+from lxml import etree
+
+from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests.common import HttpCase, TransactionCase, tagged
+from odoo.tools.safe_eval import safe_eval
 
 from odoo.addons.order_bridge.utils.municipality_company_migrate import (
     catalog_company_id,
@@ -83,6 +87,107 @@ class TestMunicipalityCompany(TransactionCase):
             self.env['order_bridge.municipality'].with_user(self.user_a).with_company(
                 self.company_a
             ).create({'name': 'No permitido'})
+
+    def _partner_address_view_domains(self):
+        arch = self.env['res.partner'].get_view(view_type='form')['arch']
+        root = etree.fromstring(arch)
+        municipalities = root.xpath(
+            "//field[@name='order_bridge_partner_address_ids']"
+            "//field[@name='municipality_id']",
+        )
+        neighborhoods = root.xpath(
+            "//field[@name='order_bridge_partner_address_ids']"
+            "//field[@name='neighborhood_id']",
+        )
+        self.assertTrue(
+            municipalities, 'Falta municipality_id en la dirección Tienda Apk',
+        )
+        self.assertTrue(
+            neighborhoods, 'Falta neighborhood_id en la dirección Tienda Apk',
+        )
+        return municipalities[0].get('domain'), neighborhoods[0].get('domain')
+
+    def _eval_address_domain(self, domain, parent_company_id, municipality_id=False):
+        return safe_eval(domain, {
+            'parent': SimpleNamespace(company_id=parent_company_id or False),
+            'municipality_id': municipality_id or False,
+            'current_company_id': self.company_a.id,
+            'uid': self.env.uid,
+            'context': dict(self.env.context),
+            'allowed_company_ids': self.env.companies.ids,
+        })
+
+    def _clear_partner_company(self, partner):
+        self.env.cr.execute(
+            'UPDATE res_partner SET company_id = NULL WHERE id = %s',
+            (partner.id,),
+        )
+        partner.invalidate_recordset(['company_id'])
+
+    def test_partner_form_municipality_domain_for_new_and_saved_partner(self):
+        mun_domain, nbh_domain = self._partner_address_view_domains()
+        mun_a = self.env['order_bridge.municipality'].create({
+            'name': 'Mun Form A',
+            'company_id': self.company_a.id,
+        })
+        nbh_a = self.env['order_bridge.neighborhood'].create({
+            'name': 'Bar Form A',
+            'municipality_id': mun_a.id,
+        })
+        mun_b = self.env['order_bridge.municipality'].create({
+            'name': 'Mun Form B',
+            'company_id': self.company_b.id,
+        })
+        self.env['order_bridge.neighborhood'].create({
+            'name': 'Bar Form B',
+            'municipality_id': mun_b.id,
+        })
+
+        new_domain = self._eval_address_domain(mun_domain, False)
+        found_new = self.env['order_bridge.municipality'].search(new_domain)
+        self.assertIn(mun_a, found_new)
+        self.assertNotIn(mun_b, found_new)
+        nbh_found = self.env['order_bridge.neighborhood'].search(
+            self._eval_address_domain(nbh_domain, False, mun_a.id),
+        )
+        self.assertIn(nbh_a, nbh_found)
+
+        saved = self.env['res.partner'].create({
+            'name': 'Cliente Sin Compania',
+            'company_id': self.company_a.id,
+        })
+        self._clear_partner_company(saved)
+        self.assertFalse(saved.company_id)
+        found_saved = self.env['order_bridge.municipality'].search(
+            self._eval_address_domain(mun_domain, saved.company_id.id),
+        )
+        self.assertIn(mun_a, found_saved)
+        self.assertNotIn(mun_b, found_saved)
+        self.env['order_bridge.partner_address'].create({
+            'partner_id': saved.id,
+            'street': 'Calle Sin Compania',
+            'municipality_id': mun_a.id,
+            'neighborhood_id': nbh_a.id,
+            'state': 'Habana',
+        })
+
+        company_partner = self.env['res.partner'].create({
+            'name': 'Cliente Compania B',
+            'company_id': self.company_b.id,
+        })
+        found_b = self.env['order_bridge.municipality'].search(
+            self._eval_address_domain(mun_domain, company_partner.company_id.id),
+        )
+        self.assertIn(mun_b, found_b)
+        self.assertNotIn(mun_a, found_b)
+        with self.assertRaises(ValidationError):
+            self.env['order_bridge.partner_address'].create({
+                'partner_id': company_partner.id,
+                'street': 'Calle B',
+                'municipality_id': mun_a.id,
+                'neighborhood_id': nbh_a.id,
+                'state': 'Habana',
+            })
 
     def test_same_name_allowed_in_two_companies(self):
         self.env['order_bridge.municipality'].create({
@@ -395,6 +500,88 @@ class TestMunicipalityCompanyApi(HttpCase):
             method='PUT',
         )
         self.assertEqual(res.status_code, 400, res.text)
+
+    def test_apk_reads_address_of_odoo_customer(self):
+        mun = self.env['order_bridge.municipality'].create({
+            'name': 'Mun Cliente Odoo',
+            'company_id': self.company_a.id,
+        })
+        nbh = self.env['order_bridge.neighborhood'].create({
+            'name': 'Bar Cliente Odoo',
+            'municipality_id': mun.id,
+        })
+        phone = '60044556'
+        partner = self.env['res.partner'].create({
+            'name': 'Cliente Odoo APK',
+            'phone': phone,
+            'company_id': self.company_a.id,
+        })
+        if self.env['ir.module.module'].search_count([
+            ('name', '=', 'company_onboarding'),
+            ('state', '=', 'installed'),
+        ]):
+            # Multi-tenant only reuses contacts that already belong to the company.
+            self.assertEqual(partner.company_id, self.company_a)
+        else:
+            self.env.cr.execute(
+                'UPDATE res_partner SET company_id = NULL WHERE id = %s',
+                (partner.id,),
+            )
+            partner.invalidate_recordset(['company_id'])
+            self.assertFalse(partner.company_id)
+        self.env['order_bridge.partner_address'].create({
+            'partner_id': partner.id,
+            'street': 'Calle Odoo 1',
+            'municipality_id': mun.id,
+            'neighborhood_id': nbh.id,
+            'state': 'Habana',
+        })
+        key = str(uuid.uuid4())
+        register = self.url_open(
+            '/api/order_bridge/register',
+            data=json.dumps({
+                'phone': phone,
+                'device_key': key,
+                'company_slug': self.company_a.order_bridge_slug,
+            }),
+            headers={'Content-Type': 'application/json'},
+            timeout=60,
+        )
+        self.assertEqual(register.status_code, 200, register.text)
+        self.assertEqual(json.loads(register.text).get('partner_id'), partner.id)
+
+        municipalities = self.url_open(
+            '/api/order_bridge/municipalities',
+            headers={'Authorization': f'Bearer {key}'},
+            timeout=60,
+        )
+        self.assertEqual(municipalities.status_code, 200, municipalities.text)
+        row = next(
+            (
+                item for item in json.loads(municipalities.text).get('items', [])
+                if item['id'] == mun.id
+            ),
+            None,
+        )
+        self.assertTrue(row, municipalities.text)
+        self.assertEqual(row['name'], 'Mun Cliente Odoo')
+        self.assertEqual(
+            [(n['id'], n['name']) for n in row['neighborhoods']],
+            [(nbh.id, 'Bar Cliente Odoo')],
+        )
+
+        profile = self.url_open(
+            '/api/order_bridge/profile',
+            headers={'Authorization': f'Bearer {key}'},
+            timeout=60,
+        )
+        self.assertEqual(profile.status_code, 200, profile.text)
+        address = json.loads(profile.text).get('address') or {}
+        self.assertEqual(address.get('street'), 'Calle Odoo 1')
+        self.assertEqual(address.get('municipality_id'), mun.id)
+        self.assertEqual(address.get('municipality_name'), 'Mun Cliente Odoo')
+        self.assertEqual(address.get('neighborhood_id'), nbh.id)
+        self.assertEqual(address.get('neighborhood_name'), 'Bar Cliente Odoo')
 
 
 @tagged('post_install', '-at_install')
