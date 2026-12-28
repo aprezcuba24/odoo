@@ -12,6 +12,7 @@ _API_USER_WRITE_FIELDS = frozenset({
     'new_password',
     'company_id',
     'active',
+    'merchant_store_merchant_ids',
 })
 
 
@@ -24,6 +25,21 @@ class ResUsers(models.Model):
         store=True,
         index=True,
     )
+    merchant_store_merchant_ids = fields.Many2many(
+        'merchant_store.merchant',
+        'merchant_store_merchant_res_users_rel',
+        'user_id',
+        'merchant_id',
+        string='Comercios asignados',
+        bypass_search_access=True,
+    )
+
+    @property
+    def SELF_READABLE_FIELDS(self):
+        return super().SELF_READABLE_FIELDS + [
+            'merchant_store_is_api_user',
+            'merchant_store_merchant_ids',
+        ]
 
     def _merchant_store_api_group(self):
         return self.env.ref('merchant_store.group_merchant_store_api')
@@ -169,5 +185,23 @@ class ResUsers(models.Model):
             if mixed:
                 raise ValidationError(_(
                     'La cuenta API de comercio %(user)s no puede tener grupos de acceso interno, portal ni personal de Comercios.',
+                    user=user.login,
+                ))
+
+    @api.constrains('merchant_store_merchant_ids', 'company_id', 'group_ids')
+    def _check_merchant_store_api_user_merchants(self):
+        api_group = self._merchant_store_api_group()
+        for user in self:
+            merchants = user.merchant_store_merchant_ids
+            if not merchants:
+                continue
+            if api_group not in user.all_group_ids:
+                raise ValidationError(_(
+                    'Solo las cuentas API de comercio pueden tener comercios asignados.',
+                ))
+            foreign = merchants.filtered(lambda merchant: merchant.company_id != user.company_id)
+            if foreign:
+                raise ValidationError(_(
+                    'Los comercios asignados a %(user)s deben pertenecer a la misma compañía de la cuenta.',
                     user=user.login,
                 ))

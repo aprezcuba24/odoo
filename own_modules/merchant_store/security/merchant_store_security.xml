@@ -46,4 +46,47 @@
         <field name="domain_force">[('company_id', 'in', company_ids)]</field>
         <field name="global" eval="True"/>
     </record>
+
+    <!-- API merchant accounts: assigned merchants only. Group rules, not global. -->
+    <record id="merchant_store_api_user_self_rule" model="ir.rule">
+        <field name="name">Cuenta API de comercio: solo el propio usuario</field>
+        <field name="model_id" ref="base.model_res_users"/>
+        <field name="domain_force">[('id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_merchant_store_api'))]"/>
+    </record>
+
+    <record id="merchant_store_merchant_api_rule" model="ir.rule">
+        <field name="name">Comerciante: comercios asignados a la cuenta API</field>
+        <field name="model_id" ref="model_merchant_store_merchant"/>
+        <field name="domain_force">[('id', 'in', user.merchant_store_merchant_ids.ids)]</field>
+        <field name="groups" eval="[(4, ref('group_merchant_store_api'))]"/>
+    </record>
+
+    <record id="merchant_store_product_template_api_rule" model="ir.rule">
+        <field name="name">Producto: comercios asignados a la cuenta API</field>
+        <field name="model_id" ref="product.model_product_template"/>
+        <field name="domain_force">[('merchant_id', 'in', user.merchant_store_merchant_ids.ids)]</field>
+        <field name="groups" eval="[(4, ref('group_merchant_store_api'))]"/>
+    </record>
+
+    <record id="merchant_store_product_product_api_rule" model="ir.rule">
+        <field name="name">Variante: comercios asignados a la cuenta API</field>
+        <field name="model_id" ref="product.model_product_product"/>
+        <field name="domain_force">[('product_tmpl_id.merchant_id', 'in', user.merchant_store_merchant_ids.ids)]</field>
+        <field name="groups" eval="[(4, ref('group_merchant_store_api'))]"/>
+    </record>
+
+    <record id="merchant_store_sale_order_api_rule" model="ir.rule">
+        <field name="name">Pedido: comercios asignados a la cuenta API</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="domain_force">[('merchant_id', 'in', user.merchant_store_merchant_ids.ids)]</field>
+        <field name="groups" eval="[(4, ref('group_merchant_store_api'))]"/>
+    </record>
+
+    <record id="merchant_store_sale_order_line_api_rule" model="ir.rule">
+        <field name="name">Línea de pedido: comercios asignados a la cuenta API</field>
+        <field name="model_id" ref="sale.model_sale_order_line"/>
+        <field name="domain_force">[('order_id.merchant_id', 'in', user.merchant_store_merchant_ids.ids)]</field>
+        <field name="groups" eval="[(4, ref('group_merchant_store_api'))]"/>
+    </record>
 </odoo>
