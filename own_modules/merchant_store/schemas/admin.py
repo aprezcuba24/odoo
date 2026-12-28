@@ -81,6 +81,8 @@ class AdminProductCreateBody(BaseModel):
     taxes_id: list[int] | None = None
     image_1920: str | None = None
     active: bool = True
+    list_price: float | None = Field(default=None, ge=0)
+    price_currency_id: int | None = Field(default=None, gt=0)
 
     @field_validator("taxes_id")
     @classmethod
@@ -103,6 +105,8 @@ class AdminProductPatchBody(BaseModel):
     taxes_id: list[int] | None = None
     image_1920: str | None = None
     active: bool | None = None
+    list_price: float | None = Field(default=None, ge=0)
+    price_currency_id: int | None = Field(default=None, gt=0)
 
     @field_validator("taxes_id")
     @classmethod
@@ -130,10 +134,25 @@ class AdminUomRow(BaseModel):
     name: str
 
 
+class AdminCurrencyRow(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: int
+    name: str
+    symbol: str
+
+
 class AdminUomsResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     items: list[AdminUomRow]
+    total: int
+
+
+class AdminCurrenciesResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    items: list[AdminCurrencyRow]
     total: int
 
 
@@ -158,6 +177,7 @@ class AdminProductResponse(BaseModel):
     image_url: str | None = None
     image_thumbnail_url: str | None = None
     list_price: float
+    price_currency_id: int | None = None
     currency: str | None = None
 
     @field_validator("description_sale", "uom_name", "currency", mode="before")
@@ -189,6 +209,21 @@ class AdminAttributeValueRow(BaseModel):
     id: int
     name: str
     html_color: str | None = None
+
+    @field_validator("html_color", mode="before")
+    @classmethod
+    def falsy_str(cls, v: Any) -> str | None:
+        return _odoo_falsy_str(v)
+
+
+class AdminProductTemplateAttributeValueRow(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: int
+    value_id: int
+    name: str
+    html_color: str | None = None
+    price_extra: float
 
     @field_validator("html_color", mode="before")
     @classmethod
@@ -268,7 +303,7 @@ class AdminProductAttributeLineOut(BaseModel):
     attribute_id: int
     attribute_name: str
     value_ids: list[int]
-    values: list[AdminAttributeValueRow] = Field(default_factory=list)
+    values: list[AdminProductTemplateAttributeValueRow] = Field(default_factory=list)
 
 
 class AdminVariantAttributeValueRow(BaseModel):
@@ -313,6 +348,31 @@ class AdminVariantPatchBody(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
     image_variant_1920: str | None = None
+
+
+class AdminProductAttributeValuePriceIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: int = Field(..., gt=0)
+    price_extra: float
+
+
+class AdminProductAttributeValuesPatchBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    attribute_values: list[AdminProductAttributeValuePriceIn] = Field(..., min_length=1)
+
+    @field_validator("attribute_values")
+    @classmethod
+    def unique_ids(
+        cls,
+        v: list[AdminProductAttributeValuePriceIn],
+    ) -> list[AdminProductAttributeValuePriceIn]:
+        ids = [item.id for item in v]
+        if len(ids) != len(set(ids)):
+            msg = "attribute_values no puede repetir identificadores"
+            raise ValueError(msg)
+        return v
 
 
 class AdminProductDetailResponse(AdminProductResponse):

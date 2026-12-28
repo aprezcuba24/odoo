@@ -18,6 +18,8 @@ from odoo.addons.order_bridge.utils.decorators import (
 from odoo.addons.order_bridge.utils.serialization import _product_template_image_urls
 
 from ..schemas.admin import (
+    AdminCurrenciesResponse,
+    AdminCurrencyRow,
     AdminMerchantQuery,
     AdminProductCreateBody,
     AdminProductDeletedResponse,
@@ -79,6 +81,9 @@ def _product_response(product):
         image_url=image_url,
         image_thumbnail_url=thumb_url,
         list_price=float(product.list_price or 0.0),
+        price_currency_id=product.price_currency_id.id
+        if product.price_currency_id
+        else None,
         currency=currency.name if currency else None,
     )
 
@@ -101,6 +106,18 @@ def _uom_or_error(uom_id):
     if not uom:
         return None, _validation("uom_id no es válido")
     return uom, None
+
+
+def _currency_or_error(currency_id):
+    currency = (
+        request.env["res.currency"]
+        .with_context(active_test=False)
+        .browse(currency_id)
+        .exists()
+    )
+    if not currency or not currency.active:
+        return None, _validation("price_currency_id no es válido")
+    return currency, None
 
 
 class MerchantStoreAdminProductsController(http.Controller):
@@ -182,6 +199,13 @@ class MerchantStoreAdminProductsController(http.Controller):
             vals["taxes_id"] = [Command.set(taxes.ids)]
         if body.image_1920:
             vals["image_1920"] = body.image_1920
+        if body.list_price is not None:
+            vals["list_price"] = body.list_price
+        if body.price_currency_id is not None:
+            _currency, currency_error = _currency_or_error(body.price_currency_id)
+            if currency_error:
+                return currency_error
+            vals["price_currency_id"] = body.price_currency_id
         try:
             product = _admin_products().with_company(admin_user.company_id).create(vals)
         except (AccessError, UserError, ValidationError) as exc:
@@ -252,6 +276,13 @@ class MerchantStoreAdminProductsController(http.Controller):
             vals["taxes_id"] = [Command.set(taxes.ids)]
         if "image_1920" in data:
             vals["image_1920"] = data["image_1920"] or False
+        if "list_price" in data and data["list_price"] is not None:
+            vals["list_price"] = data["list_price"]
+        if "price_currency_id" in data and data["price_currency_id"] is not None:
+            _currency, currency_error = _currency_or_error(data["price_currency_id"])
+            if currency_error:
+                return currency_error
+            vals["price_currency_id"] = data["price_currency_id"]
         if "merchant_id" in data and data["merchant_id"] is not None:
             new_merchant, merchant_error = resolve_merchant_store_admin_merchant(
                 admin_user,
@@ -291,9 +322,15 @@ class MerchantStoreAdminProductsController(http.Controller):
             return _not_found()
         variant_ids = product.with_context(active_test=False).product_variant_ids.ids
         # sudo: the API group has no sale.order.line ACL until point 7.
-        if request.env["sale.order.line"].sudo().search_count([
-            ("product_id", "in", variant_ids),
-        ]):
+        if (
+            request.env["sale.order.line"]
+            .sudo()
+            .search_count(
+                [
+                    ("product_id", "in", variant_ids),
+                ]
+            )
+        ):
             return _validation(
                 "No se puede eliminar el producto porque ya se usó en pedidos. Desactívelo.",
             )
@@ -322,6 +359,32 @@ class MerchantStoreAdminProductsController(http.Controller):
             AdminUomsResponse(
                 items=[AdminUomRow(id=uom.id, name=uom.name) for uom in uoms],
                 total=len(uoms),
+            )
+        )
+
+    @http.route(
+        "/api/merchant_store/admin/currencies",
+        type="http",
+        auth="public",
+        methods=["GET", "OPTIONS"],
+        csrf=False,
+        save_session=False,
+    )
+    @api_merchant_store_admin_auth
+    @api_merchant_store_enabled
+    def admin_currencies(self, admin_user=None, **kwargs):
+        currencies = request.env["res.currency"].search([], order="name, id")
+        return api_json_response(
+            AdminCurrenciesResponse(
+                items=[
+                    AdminCurrencyRow(
+                        id=currency.id,
+                        name=currency.name,
+                        symbol=currency.symbol,
+                    )
+                    for currency in currencies
+                ],
+                total=len(currencies),
             )
         )
 

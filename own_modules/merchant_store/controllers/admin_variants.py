@@ -27,7 +27,9 @@ from ..schemas.admin import (
     AdminMerchantQuery,
     AdminProductAttributeLineOut,
     AdminProductAttributesBody,
+    AdminProductAttributeValuesPatchBody,
     AdminProductDetailResponse,
+    AdminProductTemplateAttributeValueRow,
     AdminTaxRow,
     AdminVariantAttributeValueRow,
     AdminVariantPatchBody,
@@ -129,14 +131,28 @@ def _variant_response(variant):
     )
 
 
+def _ptav_row(ptav):
+    value = ptav.product_attribute_value_id
+    return AdminProductTemplateAttributeValueRow(
+        id=ptav.id,
+        value_id=value.id,
+        name=ptav.name or value.name,
+        html_color=ptav.html_color or value.html_color,
+        price_extra=float(ptav.price_extra or 0.0),
+    )
+
+
 def _attribute_line_out(line):
     values = line.value_ids.sorted(lambda rec: (rec.sequence, rec.id))
+    ptavs = line.product_template_value_ids.filtered(
+        lambda rec: rec.ptav_active and rec.product_attribute_value_id in values,
+    ).sorted(lambda rec: (rec.product_attribute_value_id.sequence, rec.id))
     return AdminProductAttributeLineOut(
         id=line.id,
         attribute_id=line.attribute_id.id,
         attribute_name=line.attribute_id.name,
         value_ids=values.ids,
-        values=[_attribute_value_row(value) for value in values],
+        values=[_ptav_row(ptav) for ptav in ptavs],
     )
 
 
@@ -156,6 +172,9 @@ def product_detail_response(product):
         image_url=image_url,
         image_thumbnail_url=thumb_url,
         list_price=float(product.list_price or 0.0),
+        price_currency_id=product.price_currency_id.id
+        if product.price_currency_id
+        else None,
         currency=currency.name if currency else None,
         attribute_lines=[_attribute_line_out(line) for line in lines],
         variants=[_variant_response(variant) for variant in _product_variants(product)],
@@ -415,3 +434,51 @@ class MerchantStoreAdminVariantsController(http.Controller):
             return _validation(str(exc))
         variant.invalidate_recordset()
         return api_json_response(_variant_response(variant))
+
+    @http.route(
+        "/api/merchant_store/admin/products/<int:product_id>/attribute-values",
+        type="http",
+        auth="public",
+        methods=["PATCH", "OPTIONS"],
+        csrf=False,
+        save_session=False,
+    )
+    @api_merchant_store_admin_auth
+    @api_merchant_store_enabled
+    @api_validated_json_body(AdminProductAttributeValuesPatchBody)
+    def admin_product_attribute_values_patch(
+        self,
+        product_id,
+        admin_user=None,
+        body=None,
+        **kwargs,
+    ):
+        merchant, error = _resolved_merchant(
+            admin_user,
+            request.params.get("merchant_id"),
+        )
+        if error:
+            return error
+        product = find_admin_product(request.env, merchant, product_id)
+        if not product:
+            return _not_found()
+        Ptav = request.env["product.template.attribute.value"]
+        to_write = []
+        for item in body.attribute_values:
+            ptav = Ptav.search(
+                [
+                    ("id", "=", item.id),
+                    ("product_tmpl_id", "=", product.id),
+                ],
+                limit=1,
+            )
+            if not ptav:
+                return _not_found()
+            to_write.append((ptav, item.price_extra))
+        try:
+            for ptav, price_extra in to_write:
+                ptav.write({"price_extra": price_extra})
+        except (AccessError, UserError, ValidationError) as exc:
+            return _validation(str(exc))
+        product.invalidate_recordset()
+        return api_json_response(product_detail_response(product))
