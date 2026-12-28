@@ -9,6 +9,7 @@ from . import test_merchant_product
 from . import test_merchant_product_markdown
 from . import test_merchant_store_api
 from . import test_merchant_store_api_assignment
+from . import test_merchant_store_api_login
 from . import test_merchant_store_api_user
 from . import test_merchant_store_openapi
 from . import test_merchant_store_scaffold

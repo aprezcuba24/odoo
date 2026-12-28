@@ -30,6 +30,7 @@
         <field name="name">Usuario API de comercio</field>
         <field name="comment">Cuentas de responsables de comercio. Solo llaman a la API de administración.</field>
         <field name="share" eval="True"/>
+        <field name="api_key_duration">90.0</field>
     </record>
 
     <!-- Multi-company record rules -->

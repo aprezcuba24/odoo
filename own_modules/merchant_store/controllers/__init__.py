@@ -1,5 +1,6 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
+from . import admin_auth
 from . import checkouts
 from . import merchants
 from . import openapi

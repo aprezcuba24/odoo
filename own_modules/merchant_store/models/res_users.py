@@ -1,8 +1,15 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
+import datetime as dt
+
 from odoo import _, api, fields, models
-from odoo.exceptions import AccessError, ValidationError
+from odoo.exceptions import AccessDenied, AccessError, ValidationError
 from odoo.fields import Command, Domain
+
+from ..utils.constants import (
+    MERCHANT_STORE_ADMIN_LOGIN_ENV,
+    MERCHANT_STORE_ADMIN_SCOPE,
+)
 
 _API_USER_UI_CONTEXT = 'merchant_store_api_user'
 _API_USER_WRITE_FIELDS = frozenset({
@@ -205,3 +212,50 @@ class ResUsers(models.Model):
                     'Los comercios asignados a %(user)s deben pertenecer a la misma compañía de la cuenta.',
                     user=user.login,
                 ))
+
+    def _rpc_api_keys_only(self):
+        if self.sudo().merchant_store_is_api_user:
+            return True
+        return super()._rpc_api_keys_only()
+
+    def _check_credentials(self, credential, env):
+        env = env or {}
+        if self.sudo().merchant_store_is_api_user:
+            if env.get(MERCHANT_STORE_ADMIN_LOGIN_ENV):
+                return super()._check_credentials(
+                    credential,
+                    {**env, 'interactive': True},
+                )
+            if env.get('interactive', True):
+                raise AccessDenied()
+        return super()._check_credentials(credential, env)
+
+    @api.model
+    def merchant_store_authenticate_admin(self, login, password):
+        """Return the active API merchant user, or an empty recordset."""
+        credential = {'login': login, 'password': password, 'type': 'password'}
+        try:
+            auth_info = self.authenticate(credential, {
+                'interactive': False,
+                MERCHANT_STORE_ADMIN_LOGIN_ENV: True,
+            })
+        except AccessDenied:
+            return self.browse()
+        user = self.sudo().browse(auth_info['uid']).exists()
+        if not user or not user.active or not user.merchant_store_is_api_user:
+            return self.browse()
+        return user
+
+    def merchant_store_issue_admin_key(self):
+        """Create a scoped admin API key for this merchant API account."""
+        self.ensure_one()
+        duration = self._merchant_store_api_group().sudo().api_key_duration or 90.0
+        expires_at = fields.Datetime.now() + dt.timedelta(days=duration)
+        expires_at -= dt.timedelta(minutes=1)
+        # sudo: API accounts cannot read res.groups; keep uid so the key belongs to this user.
+        key = self.env(user=self.id, su=True)['res.users.apikeys']._generate(
+            MERCHANT_STORE_ADMIN_SCOPE,
+            _('API administración de comercio'),
+            expires_at,
+        )
+        return key, expires_at
