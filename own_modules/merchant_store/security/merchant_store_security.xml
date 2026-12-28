@@ -25,6 +25,13 @@
         <field name="implied_ids" eval="[(4, ref('group_merchant_store_user')), (4, ref('sales_team.group_sale_manager'))]"/>
     </record>
 
+    <!-- API-only merchant accounts: no privilege so it is not a backend role. -->
+    <record id="group_merchant_store_api" model="res.groups">
+        <field name="name">Usuario API de comercio</field>
+        <field name="comment">Cuentas de responsables de comercio. Solo llaman a la API de administración.</field>
+        <field name="share" eval="True"/>
+    </record>
+
     <!-- Multi-company record rules -->
     <record id="merchant_store_merchant_company_rule" model="ir.rule">
         <field name="name">Comerciante: multi-company</field>

@@ -109,7 +109,7 @@ Cambiar el estado del pedido, confirmar la suborden, stock, costo, facturas, com
 ## Checklist
 
 - [x] **0. Este documento.** `docs/comercios-admin/COMERCIOS_ADMIN.md`.
-- [ ] **1. Grupo y usuarios API.** Grupo y alta de usuarios API en backend, dentro de `merchant_store`.
+- [x] **1. Grupo y usuarios API.** Grupo y alta de usuarios API en backend, dentro de `merchant_store`. Plan: [`01-usuarios-api.md`](01-usuarios-api.md).
 - [ ] **2. Asignación y reglas.** Asignación usuario↔comercios y reglas de registro.
 - [ ] **3. Login y cierre de brechas.** Login, clave de alcance y bloqueo de web, JSON-2 y RPC.
 - [ ] **4. Productos.** Listar, crear, editar, desactivar y eliminar productos.
@@ -121,4 +121,4 @@ Cambiar el estado del pedido, confirmar la suborden, stock, costo, facturas, com
 
 ## Siguiente paso
 
-Abrir el **punto 1** con un plan corto en `docs/comercios-admin/01-usuarios-api.md`.
+Abrir el **punto 2** con un plan corto en `docs/comercios-admin/02-asignacion-reglas.md`.

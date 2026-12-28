@@ -2,7 +2,7 @@
 
 {
     'name': 'Comercios',
-    'version': '19.0.1.19.0',
+    'version': '19.0.1.20.0',
     'category': 'Ventas/Ventas',
     'summary': 'Venta de productos de comerciantes externos, aislada de Tienda Apk.',
     'description': """
@@ -23,6 +23,7 @@ Aplicaciones (apagada por defecto).
         'views/merchant_views.xml',
         'views/product_template_views.xml',
         'views/sale_order_views.xml',
+        'views/res_users_views.xml',
         'views/merchant_store_menu.xml',
     ],
     'license': 'LGPL-3',
