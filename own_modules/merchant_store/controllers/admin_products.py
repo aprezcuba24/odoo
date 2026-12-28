@@ -30,8 +30,13 @@ from ..schemas.admin import (
     AdminUomRow,
     AdminUomsResponse,
 )
-from ..utils.admin import resolve_merchant_store_admin_merchant
+from ..utils.admin import (
+    admin_product_templates,
+    find_admin_product,
+    resolve_merchant_store_admin_merchant,
+)
 from ..utils.decorators import api_merchant_store_admin_auth, api_merchant_store_enabled
+from .admin_variants import product_detail_response
 
 
 def _not_found():
@@ -46,17 +51,11 @@ def _validation(message):
 
 
 def _admin_products():
-    return request.env["product.template"].with_context(active_test=False)
+    return admin_product_templates(request.env)
 
 
 def _find_admin_product(merchant, product_id):
-    return _admin_products().search(
-        [
-            ("id", "=", product_id),
-            ("merchant_id", "=", merchant.id),
-        ],
-        limit=1,
-    )
+    return find_admin_product(request.env, merchant, product_id)
 
 
 def _tax_rows(taxes):
@@ -210,7 +209,7 @@ class MerchantStoreAdminProductsController(http.Controller):
         product = _find_admin_product(merchant, product_id)
         if not product:
             return _not_found()
-        return api_json_response(_product_response(product))
+        return api_json_response(product_detail_response(product))
 
     @http.route(
         "/api/merchant_store/admin/products/<int:product_id>",

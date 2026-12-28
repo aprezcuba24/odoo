@@ -77,6 +77,27 @@
         <field name="groups" eval="[(4, ref('group_merchant_store_api'))]"/>
     </record>
 
+    <record id="merchant_store_product_template_attribute_line_api_rule" model="ir.rule">
+        <field name="name">Línea de atributo: comercios asignados a la cuenta API</field>
+        <field name="model_id" ref="product.model_product_template_attribute_line"/>
+        <field name="domain_force">[('product_tmpl_id.merchant_id', 'in', user.merchant_store_merchant_ids.ids)]</field>
+        <field name="groups" eval="[(4, ref('group_merchant_store_api'))]"/>
+    </record>
+
+    <record id="merchant_store_product_template_attribute_value_api_rule" model="ir.rule">
+        <field name="name">Valor de atributo de plantilla: comercios asignados a la cuenta API</field>
+        <field name="model_id" ref="product.model_product_template_attribute_value"/>
+        <field name="domain_force">[('product_tmpl_id.merchant_id', 'in', user.merchant_store_merchant_ids.ids)]</field>
+        <field name="groups" eval="[(4, ref('group_merchant_store_api'))]"/>
+    </record>
+
+    <record id="merchant_store_product_template_attribute_exclusion_api_rule" model="ir.rule">
+        <field name="name">Exclusión de atributo: comercios asignados a la cuenta API</field>
+        <field name="model_id" ref="product.model_product_template_attribute_exclusion"/>
+        <field name="domain_force">[('product_tmpl_id.merchant_id', 'in', user.merchant_store_merchant_ids.ids)]</field>
+        <field name="groups" eval="[(4, ref('group_merchant_store_api'))]"/>
+    </record>
+
     <record id="merchant_store_sale_order_api_rule" model="ir.rule">
         <field name="name">Pedido: comercios asignados a la cuenta API</field>
         <field name="model_id" ref="sale.model_sale_order"/>

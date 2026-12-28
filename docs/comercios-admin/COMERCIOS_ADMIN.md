@@ -113,7 +113,7 @@ Cambiar el estado del pedido, confirmar la suborden, stock, costo, facturas, com
 - [x] **2. Asignación y reglas.** Asignación usuario↔comercios y reglas de registro. Plan: [`02-asignacion-reglas.md`](02-asignacion-reglas.md).
 - [x] **3. Login y cierre de brechas.** Login, clave de alcance y bloqueo de web, JSON-2 y RPC. Plan: [`03-login-brechas.md`](03-login-brechas.md).
 - [x] **4. Productos.** Listar, crear, editar, desactivar y eliminar productos. Plan: [`04-productos.md`](04-productos.md).
-- [ ] **5. Variantes.** Variantes y atributos.
+- [x] **5. Variantes.** Variantes y atributos. Plan: [`05-variantes.md`](05-variantes.md).
 - [ ] **6. Precios.** Precios de plantilla, extra de variante y moneda.
 - [ ] **7. Pedidos.** Pedidos en lectura sin datos del cliente.
 - [ ] **8. Contrato.** OpenAPI de administración y prompt para las otras aplicaciones.
@@ -121,4 +121,4 @@ Cambiar el estado del pedido, confirmar la suborden, stock, costo, facturas, com
 
 ## Siguiente paso
 
-Abrir el **punto 5** con un plan corto en `docs/comercios-admin/05-variantes.md`.
+Abrir el **punto 6** con un plan corto en `docs/comercios-admin/06-precios.md`.

@@ -2,6 +2,7 @@
 
 from . import admin_auth
 from . import admin_products
+from . import admin_variants
 from . import checkouts
 from . import merchants
 from . import openapi

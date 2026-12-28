@@ -60,3 +60,17 @@ def resolve_merchant_store_admin_merchant(user, merchant_id=None):
             404,
         )
     return merchant, None
+
+
+def admin_product_templates(env):
+    return env["product.template"].with_context(active_test=False)
+
+
+def find_admin_product(env, merchant, product_id):
+    return admin_product_templates(env).search(
+        [
+            ("id", "=", product_id),
+            ("merchant_id", "=", merchant.id),
+        ],
+        limit=1,
+    )

@@ -181,3 +181,140 @@ class AdminProductDeletedResponse(BaseModel):
 
     id: int
     deleted: bool = True
+
+
+class AdminAttributeValueRow(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: int
+    name: str
+    html_color: str | None = None
+
+    @field_validator("html_color", mode="before")
+    @classmethod
+    def falsy_str(cls, v: Any) -> str | None:
+        return _odoo_falsy_str(v)
+
+
+class AdminAttributeRow(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: int
+    name: str
+    display_type: str
+    values: list[AdminAttributeValueRow] = Field(default_factory=list)
+
+
+class AdminAttributesResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    items: list[AdminAttributeRow]
+    total: int
+
+
+class AdminAttributeCreateBody(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    name: str = Field(..., min_length=1, max_length=256)
+    display_type: Literal["radio", "pills", "select", "color", "image"] = "radio"
+
+
+class AdminAttributeValueCreateBody(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    name: str = Field(..., min_length=1, max_length=256)
+    html_color: str | None = Field(default=None, max_length=32)
+
+
+class AdminProductAttributeLineIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    attribute_id: int = Field(..., gt=0)
+    value_ids: list[int] = Field(..., min_length=1)
+
+    @field_validator("value_ids")
+    @classmethod
+    def values_positive(cls, v: list[int]) -> list[int]:
+        if any(value_id <= 0 for value_id in v):
+            msg = "value_ids debe contener identificadores positivos"
+            raise ValueError(msg)
+        if len(v) != len(set(v)):
+            msg = "value_ids no puede repetir identificadores"
+            raise ValueError(msg)
+        return v
+
+
+class AdminProductAttributesBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    attribute_lines: list[AdminProductAttributeLineIn] = Field(default_factory=list)
+
+    @field_validator("attribute_lines")
+    @classmethod
+    def unique_attributes(
+        cls, v: list[AdminProductAttributeLineIn]
+    ) -> list[AdminProductAttributeLineIn]:
+        attribute_ids = [line.attribute_id for line in v]
+        if len(attribute_ids) != len(set(attribute_ids)):
+            msg = "attribute_lines no puede repetir el mismo atributo"
+            raise ValueError(msg)
+        return v
+
+
+class AdminProductAttributeLineOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: int
+    attribute_id: int
+    attribute_name: str
+    value_ids: list[int]
+    values: list[AdminAttributeValueRow] = Field(default_factory=list)
+
+
+class AdminVariantAttributeValueRow(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    attribute_id: int
+    attribute_name: str
+    value_id: int
+    value_name: str
+
+
+class AdminVariantResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: int
+    product_tmpl_id: int
+    name: str
+    active: bool
+    attribute_values: list[AdminVariantAttributeValueRow] = Field(default_factory=list)
+    lst_price: float
+    price_extra: float
+    currency: str | None = None
+    image_url: str | None = None
+    image_thumbnail_url: str | None = None
+
+    @field_validator("currency", mode="before")
+    @classmethod
+    def falsy_str(cls, v: Any) -> str | None:
+        return _odoo_falsy_str(v)
+
+
+class AdminVariantsResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    items: list[AdminVariantResponse]
+    total: int
+    merchant_id: int
+    product_tmpl_id: int
+
+
+class AdminVariantPatchBody(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    image_variant_1920: str | None = None
+
+
+class AdminProductDetailResponse(AdminProductResponse):
+    attribute_lines: list[AdminProductAttributeLineOut] = Field(default_factory=list)
+    variants: list[AdminVariantResponse] = Field(default_factory=list)
