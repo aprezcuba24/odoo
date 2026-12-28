@@ -321,15 +321,10 @@ class MerchantStoreAdminProductsController(http.Controller):
         if not product:
             return _not_found()
         variant_ids = product.with_context(active_test=False).product_variant_ids.ids
-        # sudo: the API group has no sale.order.line ACL until point 7.
-        if (
-            request.env["sale.order.line"]
-            .sudo()
-            .search_count(
-                [
-                    ("product_id", "in", variant_ids),
-                ]
-            )
+        if request.env["sale.order.line"].search_count(
+            [
+                ("product_id", "in", variant_ids),
+            ]
         ):
             return _validation(
                 "No se puede eliminar el producto porque ya se usó en pedidos. Desactívelo.",

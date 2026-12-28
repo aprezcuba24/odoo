@@ -27,5 +27,7 @@ access_product_pricelist_item_merchant_store_api,product.pricelist.item.merchant
 access_uom_uom_merchant_store_api,uom.uom.merchant.store.api,uom.model_uom_uom,group_merchant_store_api,1,0,0,0
 access_account_tax_merchant_store_api,account.tax.merchant.store.api,account.model_account_tax,group_merchant_store_api,1,0,0,0
 access_res_currency_merchant_store_api,res.currency.merchant.store.api,base.model_res_currency,group_merchant_store_api,1,0,0,0
+access_sale_order_merchant_store_api,sale.order.merchant.store.api,sale.model_sale_order,group_merchant_store_api,1,0,0,0
+access_sale_order_line_merchant_store_api,sale.order.line.merchant.store.api,sale.model_sale_order_line,group_merchant_store_api,1,0,0,0
 access_stock_route_merchant_store_api,stock.route.merchant.store.api,stock.model_stock_route,group_merchant_store_api,1,0,0,0
 access_stock_warehouse_orderpoint_merchant_store_api,stock.warehouse.orderpoint.merchant.store.api,stock.model_stock_warehouse_orderpoint,group_merchant_store_api,1,0,0,0

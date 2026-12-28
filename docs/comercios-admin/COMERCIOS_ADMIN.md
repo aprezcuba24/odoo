@@ -115,10 +115,10 @@ Cambiar el estado del pedido, confirmar la suborden, stock, costo, facturas, com
 - [x] **4. Productos.** Listar, crear, editar, desactivar y eliminar productos. Plan: [`04-productos.md`](04-productos.md).
 - [x] **5. Variantes.** Variantes y atributos. Plan: [`05-variantes.md`](05-variantes.md).
 - [x] **6. Precios.** Precios de plantilla, extra de variante y moneda. Plan: [`06-precios.md`](06-precios.md).
-- [ ] **7. Pedidos.** Pedidos en lectura sin datos del cliente.
+- [x] **7. Pedidos.** Pedidos en lectura sin datos del cliente. Plan: [`07-pedidos.md`](07-pedidos.md).
 - [ ] **8. Contrato.** OpenAPI de administración y prompt para las otras aplicaciones.
 - [ ] **9. Pruebas de aislamiento.** Pruebas de aislamiento y de que la cuenta no entra a otras partes del sistema.
 
 ## Siguiente paso
 
-Abrir el **punto 7** con un plan corto en `docs/comercios-admin/07-pedidos.md`.
+Abrir el **punto 8** con un plan corto en `docs/comercios-admin/08-contrato.md`.

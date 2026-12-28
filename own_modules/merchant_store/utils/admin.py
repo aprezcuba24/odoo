@@ -74,3 +74,13 @@ def find_admin_product(env, merchant, product_id):
         ],
         limit=1,
     )
+
+
+def find_admin_order(env, merchant, order_id):
+    return env["sale.order"].search(
+        [
+            ("id", "=", order_id),
+            ("merchant_id", "=", merchant.id),
+        ],
+        limit=1,
+    )

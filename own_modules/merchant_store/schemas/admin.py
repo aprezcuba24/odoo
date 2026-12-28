@@ -7,6 +7,14 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from odoo.addons.order_bridge.utils.constant import (
+    DEFAULT_STORE_STATE,
+    STORE_STATE_VALID,
+    STORE_STATE_VALID_CHOICES,
+)
+
+_STORE_STATE_KEYS = {key for key, _label in STORE_STATE_VALID_CHOICES}
+
 
 def _params_to_dict(params: Any) -> dict[str, Any]:
     if hasattr(params, "to_dict"):
@@ -287,7 +295,7 @@ class AdminProductAttributesBody(BaseModel):
     @field_validator("attribute_lines")
     @classmethod
     def unique_attributes(
-        cls, v: list[AdminProductAttributeLineIn]
+        cls, v: list[AdminProductAttributeLineIn],
     ) -> list[AdminProductAttributeLineIn]:
         attribute_ids = [line.attribute_id for line in v]
         if len(attribute_ids) != len(set(attribute_ids)):
@@ -378,3 +386,91 @@ class AdminProductAttributeValuesPatchBody(BaseModel):
 class AdminProductDetailResponse(AdminProductResponse):
     attribute_lines: list[AdminProductAttributeLineOut] = Field(default_factory=list)
     variants: list[AdminVariantResponse] = Field(default_factory=list)
+
+
+class AdminOrdersListQuery(AdminMerchantQuery):
+    limit: int = Field(default=50, ge=1, le=200)
+    offset: int = Field(default=0, ge=0)
+    store_state: str | None = None
+
+    @field_validator("store_state")
+    @classmethod
+    def validate_store_state(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        s = str(v).strip()
+        if not s:
+            return None
+        if s not in _STORE_STATE_KEYS:
+            msg = f"store_state inválido: {s}"
+            raise ValueError(msg)
+        return s
+
+    @classmethod
+    def from_request_params(cls, params: Any) -> AdminOrdersListQuery:
+        return cls.model_validate(_params_to_dict(params))
+
+
+class AdminOrderLineOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    product_id: int
+    name: str
+    qty: float
+    price_unit: float
+    price_subtotal: float
+    image_url: str | None = None
+    image_thumbnail_url: str | None = None
+
+
+class AdminOrderSummary(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: int
+    name: str
+    merchant_id: int
+    merchant_name: str
+    client_checkout_id: str | None = None
+    order_bridge_order_id: int | None = None
+    state: str
+    store_state: STORE_STATE_VALID
+    date_order: str | None = None
+    amount_untaxed: float
+    amount_tax: float
+    amount_total: float
+    messaging_fee: float = 0.0
+    messaging_fee_negotiable: bool = False
+    amount_total_with_messaging: float
+    currency: str | None = None
+    digital_payment: bool = False
+
+    @field_validator("client_checkout_id", "currency", mode="before")
+    @classmethod
+    def falsy_to_none(cls, v: Any) -> str | None:
+        return _odoo_falsy_str(v)
+
+    @field_validator("order_bridge_order_id", mode="before")
+    @classmethod
+    def falsy_id(cls, v: Any) -> int | None:
+        if v is None or v is False:
+            return None
+        return int(v)
+
+    @field_validator("store_state", mode="before")
+    @classmethod
+    def store_state_str(cls, v: Any) -> str:
+        return str(v) if v is not None else DEFAULT_STORE_STATE
+
+
+class AdminOrderDetailResponse(AdminOrderSummary):
+    lines: list[AdminOrderLineOut] = Field(default_factory=list)
+
+
+class AdminOrdersPageResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    items: list[AdminOrderSummary]
+    limit: int
+    offset: int
+    total: int
+    merchant_id: int
