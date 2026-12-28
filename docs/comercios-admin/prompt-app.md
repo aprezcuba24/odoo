@@ -53,3 +53,10 @@ Solo lectura. No se cambia el estado ni se confirma.
 - Listar: `GET /orders` (`limit`, `offset`, `store_state`, `merchant_id`).
 - Detalle: `GET /orders/{id}` con líneas (`product_id`, `name`, `qty`, `price_unit`, `price_subtotal`, URLs de imagen).
 - El JSON no incluye nombre, teléfono, email, dirección, GPS ni partner del cliente.
+- Para la lista rápida del dashboard se puede reutilizar `GET /orders?limit=5`.
+
+## Dashboard
+
+- Resumen: `GET /dashboard` (`merchant_id`, `date_from`, `date_to`). Sin fechas usa el mes en curso. Incluye productos, pedidos por estado, pendientes actuales, ingresos y ticket medio por moneda, comparación con el periodo anterior y top 5 productos.
+- Gráfica: `GET /dashboard/orders-timeseries` con el mismo rango. Devuelve un punto por día, con días vacíos en cero, cantidad de pedidos e ingresos por moneda.
+- El rango máximo es 366 días. El JSON no incluye datos del cliente.

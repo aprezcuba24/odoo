@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from odoo.addons.order_bridge.utils.constant import (
     DEFAULT_STORE_STATE,
@@ -295,7 +295,8 @@ class AdminProductAttributesBody(BaseModel):
     @field_validator("attribute_lines")
     @classmethod
     def unique_attributes(
-        cls, v: list[AdminProductAttributeLineIn],
+        cls,
+        v: list[AdminProductAttributeLineIn],
     ) -> list[AdminProductAttributeLineIn]:
         attribute_ids = [line.attribute_id for line in v]
         if len(attribute_ids) != len(set(attribute_ids)):
@@ -474,3 +475,152 @@ class AdminOrdersPageResponse(BaseModel):
     offset: int
     total: int
     merchant_id: int
+
+
+_DASHBOARD_MAX_RANGE_DAYS = 366
+
+
+class AdminDashboardQuery(AdminMerchantQuery):
+    date_from: date | None = None
+    date_to: date | None = None
+
+    @model_validator(mode="after")
+    def dates_together_and_range(self) -> AdminDashboardQuery:
+        if (self.date_from is None) != (self.date_to is None):
+            msg = "date_from y date_to deben enviarse juntos"
+            raise ValueError(msg)
+        if self.date_from is None or self.date_to is None:
+            return self
+        if self.date_from > self.date_to:
+            msg = "date_from no puede ser posterior a date_to"
+            raise ValueError(msg)
+        if (self.date_to - self.date_from).days + 1 > _DASHBOARD_MAX_RANGE_DAYS:
+            msg = "el rango no puede superar 366 días"
+            raise ValueError(msg)
+        return self
+
+    @classmethod
+    def from_request_params(cls, params: Any) -> AdminDashboardQuery:
+        return cls.model_validate(_params_to_dict(params))
+
+
+class AdminDashboardProducts(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    total: int
+    active: int
+    inactive: int
+
+
+class AdminDashboardOrdersByState(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reviewing: int = 0
+    negotiating: int = 0
+    ready_for_delivery: int = 0
+    delivered: int = 0
+    canceled: int = 0
+
+
+class AdminDashboardRevenueRow(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    currency: str | None = None
+    amount: float
+    order_count: int
+    average_ticket: float
+
+    @field_validator("currency", mode="before")
+    @classmethod
+    def falsy_to_none(cls, v: Any) -> str | None:
+        return _odoo_falsy_str(v)
+
+
+class AdminDashboardRevenueChange(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    currency: str | None = None
+    amount: float
+    change_pct: float | None = None
+
+    @field_validator("currency", mode="before")
+    @classmethod
+    def falsy_to_none(cls, v: Any) -> str | None:
+        return _odoo_falsy_str(v)
+
+
+class AdminDashboardComparison(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    previous_date_from: str
+    previous_date_to: str
+    order_count: int
+    order_count_change_pct: float | None = None
+    revenue: list[AdminDashboardRevenueChange] = Field(default_factory=list)
+
+
+class AdminDashboardTopProductAmount(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    currency: str | None = None
+    amount: float
+
+    @field_validator("currency", mode="before")
+    @classmethod
+    def falsy_to_none(cls, v: Any) -> str | None:
+        return _odoo_falsy_str(v)
+
+
+class AdminDashboardTopProduct(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    product_id: int
+    name: str
+    qty: float
+    amounts: list[AdminDashboardTopProductAmount] = Field(default_factory=list)
+
+
+class AdminDashboardResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    merchant_id: int
+    timezone: str
+    date_from: str
+    date_to: str
+    products: AdminDashboardProducts
+    orders_by_state: AdminDashboardOrdersByState
+    order_count: int
+    pending_now: int
+    revenue: list[AdminDashboardRevenueRow] = Field(default_factory=list)
+    comparison: AdminDashboardComparison
+    top_products: list[AdminDashboardTopProduct] = Field(default_factory=list)
+
+
+class AdminDashboardDayRevenue(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    currency: str | None = None
+    amount: float
+
+    @field_validator("currency", mode="before")
+    @classmethod
+    def falsy_to_none(cls, v: Any) -> str | None:
+        return _odoo_falsy_str(v)
+
+
+class AdminDashboardTimeseriesPoint(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    date: str
+    order_count: int
+    revenue: list[AdminDashboardDayRevenue] = Field(default_factory=list)
+
+
+class AdminDashboardTimeseriesResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    merchant_id: int
+    timezone: str
+    date_from: str
+    date_to: str
+    points: list[AdminDashboardTimeseriesPoint] = Field(default_factory=list)

@@ -58,6 +58,11 @@ class TestMerchantStoreOpenapi(TransactionCase):
         self.assertIn('/api/merchant_store/admin/login', generated['paths'])
         self.assertIn('/api/merchant_store/admin/products', generated['paths'])
         self.assertIn('/api/merchant_store/admin/orders', generated['paths'])
+        self.assertIn('/api/merchant_store/admin/dashboard', generated['paths'])
+        self.assertIn(
+            '/api/merchant_store/admin/dashboard/orders-timeseries',
+            generated['paths'],
+        )
         self.assertTrue(
             all(path.startswith('/api/merchant_store/admin/') for path in generated['paths']),
         )

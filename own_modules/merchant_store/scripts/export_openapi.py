@@ -170,6 +170,27 @@ def build_admin_spec(pkg_name: str) -> dict[str, Any]:
     }
     admin_security = [{'adminBearer': []}]
     merchant_query = [_ADMIN_MERCHANT_ID_QUERY]
+    dashboard_date_query = [
+        {
+            'name': 'date_from',
+            'in': 'query',
+            'required': False,
+            'description': (
+                'Inicio del periodo (YYYY-MM-DD). Debe enviarse junto con '
+                '`date_to`. Si se omiten ambas, el periodo es el mes en curso.'
+            ),
+            'schema': {'type': 'string', 'format': 'date'},
+        },
+        {
+            'name': 'date_to',
+            'in': 'query',
+            'required': False,
+            'description': (
+                'Fin del periodo inclusive (YYYY-MM-DD). El rango máximo es 366 días.'
+            ),
+            'schema': {'type': 'string', 'format': 'date'},
+        },
+    ]
     store_state_enum = [key for key, _label in bridge_constants.STORE_STATE_VALID_CHOICES]
     product_id = _admin_path_id('product_id')
     order_id = _admin_path_id('order_id')
@@ -441,6 +462,46 @@ def build_admin_spec(pkg_name: str) -> dict[str, Any]:
                 },
             },
         },
+        '/api/merchant_store/admin/dashboard': {
+            'get': {
+                'summary': 'Resumen de estadísticas del comercio',
+                'description': (
+                    'KPIs del periodo: productos del catálogo, pedidos por estado, '
+                    'pendientes actuales, ingresos y ticket medio por moneda, '
+                    'comparación con el periodo anterior y top de productos. '
+                    'Sin `date_from`/`date_to` usa el mes en curso en la zona '
+                    'horaria de la compañía. No incluye datos del cliente.'
+                ),
+                'operationId': 'merchant_store_admin_dashboard',
+                'security': admin_security,
+                'parameters': [*merchant_query, *dashboard_date_query],
+                'responses': {
+                    '200': _ok('AdminDashboardResponse'),
+                    **val_400,
+                    **unauthorized,
+                    **not_found,
+                },
+            },
+        },
+        '/api/merchant_store/admin/dashboard/orders-timeseries': {
+            'get': {
+                'summary': 'Serie diaria de pedidos del comercio',
+                'description': (
+                    'Un punto por día entre `date_from` y `date_to`, con días '
+                    'vacíos en cero. Cada punto incluye cantidad de pedidos e '
+                    'ingresos por moneda. Sin fechas usa el mes en curso.'
+                ),
+                'operationId': 'merchant_store_admin_dashboard_orders_timeseries',
+                'security': admin_security,
+                'parameters': [*merchant_query, *dashboard_date_query],
+                'responses': {
+                    '200': _ok('AdminDashboardTimeseriesResponse'),
+                    **val_400,
+                    **unauthorized,
+                    **not_found,
+                },
+            },
+        },
         '/api/merchant_store/admin/orders': {
             'get': {
                 'summary': 'Listar pedidos del comercio sin datos del cliente',
@@ -504,13 +565,13 @@ def build_admin_spec(pkg_name: str) -> dict[str, Any]:
         'openapi': '3.1.0',
         'info': {
             'title': 'API de administración de Comercios',
-            'version': '19.0.1.27.0',
+            'version': '19.0.1.29.0',
             'description': (
                 'API REST JSON para que el responsable de un comercio gestione '
-                'productos, variantes, precios y consulte pedidos bajo '
-                '`/api/merchant_store/admin/`. El login emite una clave Bearer '
-                'de alcance `merchant_store_admin`. La compañía sale del usuario. '
-                'Si Comercios está apagado, las rutas responden 404. '
+                'productos, variantes, precios, consulte pedidos y vea el '
+                'dashboard bajo `/api/merchant_store/admin/`. El login emite una '
+                'clave Bearer de alcance `merchant_store_admin`. La compañía sale '
+                'del usuario. Si Comercios está apagado, las rutas responden 404. '
                 'Esta cuenta no entra a `/web`, `/json/2` ni XML-RPC. '
                 'Los pedidos no incluyen datos del cliente.'
             ),
