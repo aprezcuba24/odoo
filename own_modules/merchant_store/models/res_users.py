@@ -65,9 +65,17 @@ class ResUsers(models.Model):
 
     @api.depends('group_ids', 'group_ids.all_implied_ids')
     def _compute_merchant_store_is_api_user(self):
-        api_group = self._merchant_store_api_group()
+        api_group = self.env.ref(
+            'merchant_store.group_merchant_store_api',
+            raise_if_not_found=False,
+        )
         for user in self:
-            user.merchant_store_is_api_user = api_group in user.all_group_ids
+            user.merchant_store_is_api_user = bool(api_group) and api_group in user.all_group_ids
+
+    @api.model
+    def _merchant_store_recompute_is_api_user(self):
+        users = self.sudo().with_context(active_test=False).search([])
+        self.env.add_to_compute(self._fields['merchant_store_is_api_user'], users)
 
     def _merchant_store_api_user_ui_active(self):
         return bool(self.env.context.get(_API_USER_UI_CONTEXT)) and not self.env.su

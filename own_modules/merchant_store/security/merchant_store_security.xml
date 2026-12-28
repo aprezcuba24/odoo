@@ -33,6 +33,8 @@
         <field name="api_key_duration">90.0</field>
     </record>
 
+    <function model="res.users" name="_merchant_store_recompute_is_api_user"/>
+
     <!-- Multi-company record rules -->
     <record id="merchant_store_merchant_company_rule" model="ir.rule">
         <field name="name">Comerciante: multi-company</field>

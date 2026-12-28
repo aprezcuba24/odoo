@@ -117,8 +117,8 @@ Cambiar el estado del pedido, confirmar la suborden, stock, costo, facturas, com
 - [x] **6. Precios.** Precios de plantilla, extra de variante y moneda. Plan: [`06-precios.md`](06-precios.md).
 - [x] **7. Pedidos.** Pedidos en lectura sin datos del cliente. Plan: [`07-pedidos.md`](07-pedidos.md).
 - [x] **8. Contrato.** OpenAPI de administración y prompt para las otras aplicaciones. Plan: [`08-contrato.md`](08-contrato.md).
-- [ ] **9. Pruebas de aislamiento.** Pruebas de aislamiento y de que la cuenta no entra a otras partes del sistema.
+- [x] **9. Pruebas de aislamiento.** Pruebas de aislamiento y de que la cuenta no entra a otras partes del sistema. Plan: [`09-aislamiento.md`](09-aislamiento.md).
 
 ## Siguiente paso
 
-Abrir el **punto 9** con un plan corto en `docs/comercios-admin/09-aislamiento.md`.
+La historia de esta API queda cerrada. No hay otro punto en la checklist.
