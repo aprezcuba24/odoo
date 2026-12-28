@@ -16,6 +16,16 @@ class ProductTemplate(models.Model):
         check_company=True,
     )
 
+    def _register_hook(self):
+        super()._register_hook()
+        # Cost stays off the admin HTTP contract. Create/write still reads
+        # ``standard_price``, whose groups are limited to ``base.group_user``.
+        api_groups = 'base.group_user,merchant_store.group_merchant_store_api'
+        for model_name in ('product.template', 'product.product'):
+            field = self.env[model_name]._fields.get('standard_price')
+            if field is not None:
+                field.groups = api_groups
+
     @api.onchange('merchant_id')
     def _onchange_merchant_id_company(self):
         """Set the product company from the merchant chosen in the form."""

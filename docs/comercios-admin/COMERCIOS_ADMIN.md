@@ -112,7 +112,7 @@ Cambiar el estado del pedido, confirmar la suborden, stock, costo, facturas, com
 - [x] **1. Grupo y usuarios API.** Grupo y alta de usuarios API en backend, dentro de `merchant_store`. Plan: [`01-usuarios-api.md`](01-usuarios-api.md).
 - [x] **2. Asignación y reglas.** Asignación usuario↔comercios y reglas de registro. Plan: [`02-asignacion-reglas.md`](02-asignacion-reglas.md).
 - [x] **3. Login y cierre de brechas.** Login, clave de alcance y bloqueo de web, JSON-2 y RPC. Plan: [`03-login-brechas.md`](03-login-brechas.md).
-- [ ] **4. Productos.** Listar, crear, editar, desactivar y eliminar productos.
+- [x] **4. Productos.** Listar, crear, editar, desactivar y eliminar productos. Plan: [`04-productos.md`](04-productos.md).
 - [ ] **5. Variantes.** Variantes y atributos.
 - [ ] **6. Precios.** Precios de plantilla, extra de variante y moneda.
 - [ ] **7. Pedidos.** Pedidos en lectura sin datos del cliente.
@@ -121,4 +121,4 @@ Cambiar el estado del pedido, confirmar la suborden, stock, costo, facturas, com
 
 ## Siguiente paso
 
-Abrir el **punto 4** con un plan corto en `docs/comercios-admin/04-productos.md`.
+Abrir el **punto 5** con un plan corto en `docs/comercios-admin/05-variantes.md`.

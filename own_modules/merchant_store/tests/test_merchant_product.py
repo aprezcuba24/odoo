@@ -261,6 +261,34 @@ class TestMerchantStoreProduct(TransactionCase):
         list_arch = list_view.arch_db or ''
         self.assertIn('name="uom_id"', list_arch)
 
+    def test_merchant_product_form_exposes_active_toggle(self):
+        form = self.env.ref('merchant_store.view_merchant_store_product_template_form')
+        arch = form.arch_db or ''
+        self.assertIn('name="active"', arch)
+        self.assertIn('boolean_toggle', arch)
+        self.assertIn('Archivado', arch)
+
+        search_view = self.env.ref(
+            'merchant_store.view_merchant_store_product_template_search'
+        )
+        search_arch = search_view.arch_db or ''
+        self.assertIn('name="inactive"', search_arch)
+        self.assertIn("('active', '=', False)", search_arch)
+
+        product = self.env['product.template'].with_company(self.company_a).create({
+            'name': 'Producto archivable',
+            'merchant_id': self.merchant_a.id,
+        })
+        product.active = False
+        self.assertFalse(product.active)
+        archived = self.env['product.template'].with_company(self.company_a).search([
+            ('id', '=', product.id),
+            ('active', '=', False),
+        ])
+        self.assertEqual(archived, product)
+        product.active = True
+        self.assertTrue(product.active)
+
     def test_merchant_product_persists_uom_and_description_sale(self):
         uom_dozen = self.env.ref('uom.product_uom_dozen')
         product = self.env['product.template'].with_company(self.company_a).create({

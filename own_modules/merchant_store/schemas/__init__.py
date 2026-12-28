@@ -1,6 +1,18 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from .admin import AdminLoginBody, AdminLoginResponse
+from .admin import (
+    AdminLoginBody,
+    AdminLoginResponse,
+    AdminMerchantQuery,
+    AdminProductCreateBody,
+    AdminProductDeletedResponse,
+    AdminProductPatchBody,
+    AdminProductResponse,
+    AdminProductsListQuery,
+    AdminProductsPageResponse,
+    AdminTaxesResponse,
+    AdminUomsResponse,
+)
 from .bodies import CheckoutCreateBody, CheckoutLineIn
 from .query import (
     MessagingPriceQuery,
@@ -28,6 +40,15 @@ from .responses import (
 __all__ = [
     'AdminLoginBody',
     'AdminLoginResponse',
+    'AdminMerchantQuery',
+    'AdminProductCreateBody',
+    'AdminProductDeletedResponse',
+    'AdminProductPatchBody',
+    'AdminProductResponse',
+    'AdminProductsListQuery',
+    'AdminProductsPageResponse',
+    'AdminTaxesResponse',
+    'AdminUomsResponse',
     'CheckoutCreateBody',
     'CheckoutCreatedResponse',
     'CheckoutLineIn',
