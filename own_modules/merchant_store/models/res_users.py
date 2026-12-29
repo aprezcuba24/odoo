@@ -99,6 +99,12 @@ class ResUsers(models.Model):
             for key in _API_USER_WRITE_FIELDS
             if key in vals
         }
+        # En Odoo 19, escribir ``new_password`` deja el valor en caché y no
+        # dispara ``_set_password``, así que el hash no llega a ``res_users``.
+        # El formulario de Responsables usa ese campo; persistimos por ``password``.
+        new_password = clean.pop('new_password', None)
+        if new_password:
+            clean['password'] = new_password
         company_id = clean.get('company_id') or (self.env.company.id if creating else None)
         if company_id:
             if company_id not in allowed_companies:

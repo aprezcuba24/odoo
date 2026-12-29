@@ -82,6 +82,35 @@ class TestMerchantStoreApiUser(TransactionCase):
         )
         self.assertFalse(api_user.has_group('base.group_user'))
 
+    def test_staff_create_with_new_password_can_authenticate(self):
+        password = 'responsable_form_password'
+        api_user = self._api_users(self.staff_a, self.company_a).create({
+            'name': 'Responsable Formulario',
+            'login': 'responsable_formulario',
+            'new_password': password,
+        })
+        authenticated = self.env['res.users'].merchant_store_authenticate_admin(
+            api_user.login,
+            password,
+        )
+        self.assertEqual(authenticated, api_user)
+
+        api_user.with_user(self.staff_a).with_company(self.company_a).with_context(
+            merchant_store_api_user=True,
+            no_reset_password=True,
+        ).write({'new_password': 'responsable_form_password_2'})
+        self.assertFalse(self.env['res.users'].merchant_store_authenticate_admin(
+            api_user.login,
+            password,
+        ))
+        self.assertEqual(
+            self.env['res.users'].merchant_store_authenticate_admin(
+                api_user.login,
+                'responsable_form_password_2',
+            ),
+            api_user,
+        )
+
     def test_staff_of_other_company_cannot_see_api_user(self):
         api_user_a = self._api_users(self.staff_a, self.company_a).create({
             'name': 'Responsable Aislado A',
