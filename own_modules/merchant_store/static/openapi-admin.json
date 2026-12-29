@@ -1,0 +1,3830 @@
+{
+  "components": {
+    "schemas": {
+      "AdminAttributeCreateBody": {
+        "additionalProperties": false,
+        "properties": {
+          "display_type": {
+            "default": "radio",
+            "enum": [
+              "radio",
+              "pills",
+              "select",
+              "color",
+              "image"
+            ],
+            "title": "Display Type",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "AdminAttributeCreateBody",
+        "type": "object"
+      },
+      "AdminAttributeRow": {
+        "additionalProperties": false,
+        "properties": {
+          "display_type": {
+            "title": "Display Type",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/AdminAttributeValueRow"
+            },
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "display_type"
+        ],
+        "title": "AdminAttributeRow",
+        "type": "object"
+      },
+      "AdminAttributeValueCreateBody": {
+        "additionalProperties": false,
+        "properties": {
+          "html_color": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Html Color"
+          },
+          "name": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "AdminAttributeValueCreateBody",
+        "type": "object"
+      },
+      "AdminAttributeValueRow": {
+        "additionalProperties": false,
+        "properties": {
+          "html_color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Html Color"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "AdminAttributeValueRow",
+        "type": "object"
+      },
+      "AdminAttributesResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminAttributeRow"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "AdminAttributesResponse",
+        "type": "object"
+      },
+      "AdminCurrenciesResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminCurrencyRow"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "AdminCurrenciesResponse",
+        "type": "object"
+      },
+      "AdminCurrencyRow": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "symbol"
+        ],
+        "title": "AdminCurrencyRow",
+        "type": "object"
+      },
+      "AdminDashboardComparison": {
+        "additionalProperties": false,
+        "properties": {
+          "order_count": {
+            "title": "Order Count",
+            "type": "integer"
+          },
+          "order_count_change_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Order Count Change Pct"
+          },
+          "previous_date_from": {
+            "title": "Previous Date From",
+            "type": "string"
+          },
+          "previous_date_to": {
+            "title": "Previous Date To",
+            "type": "string"
+          },
+          "revenue": {
+            "items": {
+              "$ref": "#/components/schemas/AdminDashboardRevenueChange"
+            },
+            "title": "Revenue",
+            "type": "array"
+          }
+        },
+        "required": [
+          "previous_date_from",
+          "previous_date_to",
+          "order_count"
+        ],
+        "title": "AdminDashboardComparison",
+        "type": "object"
+      },
+      "AdminDashboardDayRevenue": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "number"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Currency"
+          }
+        },
+        "required": [
+          "amount"
+        ],
+        "title": "AdminDashboardDayRevenue",
+        "type": "object"
+      },
+      "AdminDashboardOrdersByState": {
+        "additionalProperties": false,
+        "properties": {
+          "canceled": {
+            "default": 0,
+            "title": "Canceled",
+            "type": "integer"
+          },
+          "delivered": {
+            "default": 0,
+            "title": "Delivered",
+            "type": "integer"
+          },
+          "negotiating": {
+            "default": 0,
+            "title": "Negotiating",
+            "type": "integer"
+          },
+          "ready_for_delivery": {
+            "default": 0,
+            "title": "Ready For Delivery",
+            "type": "integer"
+          },
+          "reviewing": {
+            "default": 0,
+            "title": "Reviewing",
+            "type": "integer"
+          }
+        },
+        "title": "AdminDashboardOrdersByState",
+        "type": "object"
+      },
+      "AdminDashboardProducts": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "integer"
+          },
+          "inactive": {
+            "title": "Inactive",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "active",
+          "inactive"
+        ],
+        "title": "AdminDashboardProducts",
+        "type": "object"
+      },
+      "AdminDashboardQuery": {
+        "properties": {
+          "date_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Date From"
+          },
+          "date_to": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Date To"
+          },
+          "merchant_id": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Merchant Id"
+          }
+        },
+        "title": "AdminDashboardQuery",
+        "type": "object"
+      },
+      "AdminDashboardResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "comparison": {
+            "$ref": "#/components/schemas/AdminDashboardComparison"
+          },
+          "date_from": {
+            "title": "Date From",
+            "type": "string"
+          },
+          "date_to": {
+            "title": "Date To",
+            "type": "string"
+          },
+          "merchant_id": {
+            "title": "Merchant Id",
+            "type": "integer"
+          },
+          "order_count": {
+            "title": "Order Count",
+            "type": "integer"
+          },
+          "orders_by_state": {
+            "$ref": "#/components/schemas/AdminDashboardOrdersByState"
+          },
+          "pending_now": {
+            "title": "Pending Now",
+            "type": "integer"
+          },
+          "products": {
+            "$ref": "#/components/schemas/AdminDashboardProducts"
+          },
+          "revenue": {
+            "items": {
+              "$ref": "#/components/schemas/AdminDashboardRevenueRow"
+            },
+            "title": "Revenue",
+            "type": "array"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "top_products": {
+            "items": {
+              "$ref": "#/components/schemas/AdminDashboardTopProduct"
+            },
+            "title": "Top Products",
+            "type": "array"
+          }
+        },
+        "required": [
+          "merchant_id",
+          "timezone",
+          "date_from",
+          "date_to",
+          "products",
+          "orders_by_state",
+          "order_count",
+          "pending_now",
+          "comparison"
+        ],
+        "title": "AdminDashboardResponse",
+        "type": "object"
+      },
+      "AdminDashboardRevenueChange": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "number"
+          },
+          "change_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Change Pct"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Currency"
+          }
+        },
+        "required": [
+          "amount"
+        ],
+        "title": "AdminDashboardRevenueChange",
+        "type": "object"
+      },
+      "AdminDashboardRevenueRow": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "number"
+          },
+          "average_ticket": {
+            "title": "Average Ticket",
+            "type": "number"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Currency"
+          },
+          "order_count": {
+            "title": "Order Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "amount",
+          "order_count",
+          "average_ticket"
+        ],
+        "title": "AdminDashboardRevenueRow",
+        "type": "object"
+      },
+      "AdminDashboardTimeseriesPoint": {
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "order_count": {
+            "title": "Order Count",
+            "type": "integer"
+          },
+          "revenue": {
+            "items": {
+              "$ref": "#/components/schemas/AdminDashboardDayRevenue"
+            },
+            "title": "Revenue",
+            "type": "array"
+          }
+        },
+        "required": [
+          "date",
+          "order_count"
+        ],
+        "title": "AdminDashboardTimeseriesPoint",
+        "type": "object"
+      },
+      "AdminDashboardTimeseriesResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "date_from": {
+            "title": "Date From",
+            "type": "string"
+          },
+          "date_to": {
+            "title": "Date To",
+            "type": "string"
+          },
+          "merchant_id": {
+            "title": "Merchant Id",
+            "type": "integer"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/AdminDashboardTimeseriesPoint"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "merchant_id",
+          "timezone",
+          "date_from",
+          "date_to"
+        ],
+        "title": "AdminDashboardTimeseriesResponse",
+        "type": "object"
+      },
+      "AdminDashboardTopProduct": {
+        "additionalProperties": false,
+        "properties": {
+          "amounts": {
+            "items": {
+              "$ref": "#/components/schemas/AdminDashboardTopProductAmount"
+            },
+            "title": "Amounts",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "product_id": {
+            "title": "Product Id",
+            "type": "integer"
+          },
+          "qty": {
+            "title": "Qty",
+            "type": "number"
+          }
+        },
+        "required": [
+          "product_id",
+          "name",
+          "qty"
+        ],
+        "title": "AdminDashboardTopProduct",
+        "type": "object"
+      },
+      "AdminDashboardTopProductAmount": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "number"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Currency"
+          }
+        },
+        "required": [
+          "amount"
+        ],
+        "title": "AdminDashboardTopProductAmount",
+        "type": "object"
+      },
+      "AdminLoginBody": {
+        "additionalProperties": false,
+        "properties": {
+          "login": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Login",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "login",
+          "password"
+        ],
+        "title": "AdminLoginBody",
+        "type": "object"
+      },
+      "AdminLoginResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "access_token": {
+            "title": "Access Token",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "scope": {
+            "const": "merchant_store_admin",
+            "default": "merchant_store_admin",
+            "title": "Scope",
+            "type": "string"
+          },
+          "token_type": {
+            "const": "Bearer",
+            "default": "Bearer",
+            "title": "Token Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "access_token",
+          "expires_at"
+        ],
+        "title": "AdminLoginResponse",
+        "type": "object"
+      },
+      "AdminMerchantQuery": {
+        "properties": {
+          "merchant_id": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Merchant Id"
+          }
+        },
+        "title": "AdminMerchantQuery",
+        "type": "object"
+      },
+      "AdminOrderDetailResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_tax": {
+            "title": "Amount Tax",
+            "type": "number"
+          },
+          "amount_total": {
+            "title": "Amount Total",
+            "type": "number"
+          },
+          "amount_total_with_messaging": {
+            "title": "Amount Total With Messaging",
+            "type": "number"
+          },
+          "amount_untaxed": {
+            "title": "Amount Untaxed",
+            "type": "number"
+          },
+          "client_checkout_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Client Checkout Id"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Currency"
+          },
+          "date_order": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Date Order"
+          },
+          "digital_payment": {
+            "default": false,
+            "title": "Digital Payment",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/AdminOrderLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "merchant_id": {
+            "title": "Merchant Id",
+            "type": "integer"
+          },
+          "merchant_name": {
+            "title": "Merchant Name",
+            "type": "string"
+          },
+          "messaging_fee": {
+            "default": 0.0,
+            "title": "Messaging Fee",
+            "type": "number"
+          },
+          "messaging_fee_negotiable": {
+            "default": false,
+            "title": "Messaging Fee Negotiable",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "order_bridge_order_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Order Bridge Order Id"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "store_state": {
+            "enum": [
+              "reviewing",
+              "negotiating",
+              "ready_for_delivery",
+              "delivered",
+              "canceled"
+            ],
+            "title": "Store State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "merchant_id",
+          "merchant_name",
+          "state",
+          "store_state",
+          "amount_untaxed",
+          "amount_tax",
+          "amount_total",
+          "amount_total_with_messaging"
+        ],
+        "title": "AdminOrderDetailResponse",
+        "type": "object"
+      },
+      "AdminOrderLineOut": {
+        "additionalProperties": false,
+        "properties": {
+          "image_thumbnail_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Image Thumbnail Url"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Image Url"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "price_subtotal": {
+            "title": "Price Subtotal",
+            "type": "number"
+          },
+          "price_unit": {
+            "title": "Price Unit",
+            "type": "number"
+          },
+          "product_id": {
+            "title": "Product Id",
+            "type": "integer"
+          },
+          "qty": {
+            "title": "Qty",
+            "type": "number"
+          }
+        },
+        "required": [
+          "product_id",
+          "name",
+          "qty",
+          "price_unit",
+          "price_subtotal"
+        ],
+        "title": "AdminOrderLineOut",
+        "type": "object"
+      },
+      "AdminOrderSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_tax": {
+            "title": "Amount Tax",
+            "type": "number"
+          },
+          "amount_total": {
+            "title": "Amount Total",
+            "type": "number"
+          },
+          "amount_total_with_messaging": {
+            "title": "Amount Total With Messaging",
+            "type": "number"
+          },
+          "amount_untaxed": {
+            "title": "Amount Untaxed",
+            "type": "number"
+          },
+          "client_checkout_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Client Checkout Id"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Currency"
+          },
+          "date_order": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Date Order"
+          },
+          "digital_payment": {
+            "default": false,
+            "title": "Digital Payment",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "merchant_id": {
+            "title": "Merchant Id",
+            "type": "integer"
+          },
+          "merchant_name": {
+            "title": "Merchant Name",
+            "type": "string"
+          },
+          "messaging_fee": {
+            "default": 0.0,
+            "title": "Messaging Fee",
+            "type": "number"
+          },
+          "messaging_fee_negotiable": {
+            "default": false,
+            "title": "Messaging Fee Negotiable",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "order_bridge_order_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Order Bridge Order Id"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "store_state": {
+            "enum": [
+              "reviewing",
+              "negotiating",
+              "ready_for_delivery",
+              "delivered",
+              "canceled"
+            ],
+            "title": "Store State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "merchant_id",
+          "merchant_name",
+          "state",
+          "store_state",
+          "amount_untaxed",
+          "amount_tax",
+          "amount_total",
+          "amount_total_with_messaging"
+        ],
+        "title": "AdminOrderSummary",
+        "type": "object"
+      },
+      "AdminOrdersListQuery": {
+        "properties": {
+          "limit": {
+            "default": 50,
+            "maximum": 200,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "merchant_id": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Merchant Id"
+          },
+          "offset": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "store_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Store State"
+          }
+        },
+        "title": "AdminOrdersListQuery",
+        "type": "object"
+      },
+      "AdminOrdersPageResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminOrderSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "merchant_id": {
+            "title": "Merchant Id",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "limit",
+          "offset",
+          "total",
+          "merchant_id"
+        ],
+        "title": "AdminOrdersPageResponse",
+        "type": "object"
+      },
+      "AdminProductAttributeLineIn": {
+        "additionalProperties": false,
+        "properties": {
+          "attribute_id": {
+            "exclusiveMinimum": 0,
+            "title": "Attribute Id",
+            "type": "integer"
+          },
+          "value_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 1,
+            "title": "Value Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "attribute_id",
+          "value_ids"
+        ],
+        "title": "AdminProductAttributeLineIn",
+        "type": "object"
+      },
+      "AdminProductAttributeLineOut": {
+        "additionalProperties": false,
+        "properties": {
+          "attribute_id": {
+            "title": "Attribute Id",
+            "type": "integer"
+          },
+          "attribute_name": {
+            "title": "Attribute Name",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "value_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Value Ids",
+            "type": "array"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/AdminProductTemplateAttributeValueRow"
+            },
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "attribute_id",
+          "attribute_name",
+          "value_ids"
+        ],
+        "title": "AdminProductAttributeLineOut",
+        "type": "object"
+      },
+      "AdminProductAttributeValuePriceIn": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "exclusiveMinimum": 0,
+            "title": "Id",
+            "type": "integer"
+          },
+          "price_extra": {
+            "title": "Price Extra",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "price_extra"
+        ],
+        "title": "AdminProductAttributeValuePriceIn",
+        "type": "object"
+      },
+      "AdminProductAttributeValuesPatchBody": {
+        "additionalProperties": false,
+        "properties": {
+          "attribute_values": {
+            "items": {
+              "$ref": "#/components/schemas/AdminProductAttributeValuePriceIn"
+            },
+            "minItems": 1,
+            "title": "Attribute Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "attribute_values"
+        ],
+        "title": "AdminProductAttributeValuesPatchBody",
+        "type": "object"
+      },
+      "AdminProductAttributesBody": {
+        "additionalProperties": false,
+        "properties": {
+          "attribute_lines": {
+            "items": {
+              "$ref": "#/components/schemas/AdminProductAttributeLineIn"
+            },
+            "title": "Attribute Lines",
+            "type": "array"
+          }
+        },
+        "title": "AdminProductAttributesBody",
+        "type": "object"
+      },
+      "AdminProductCreateBody": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "default": true,
+            "title": "Active",
+            "type": "boolean"
+          },
+          "description_sale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Description Sale"
+          },
+          "image_1920": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Image 1920"
+          },
+          "list_price": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "List Price"
+          },
+          "merchant_id": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Merchant Id"
+          },
+          "name": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "price_currency_id": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Price Currency Id"
+          },
+          "taxes_id": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Taxes Id"
+          },
+          "uom_id": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Uom Id"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "AdminProductCreateBody",
+        "type": "object"
+      },
+      "AdminProductDeletedResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "deleted": {
+            "default": true,
+            "title": "Deleted",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "AdminProductDeletedResponse",
+        "type": "object"
+      },
+      "AdminProductDetailResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "attribute_lines": {
+            "items": {
+              "$ref": "#/components/schemas/AdminProductAttributeLineOut"
+            },
+            "title": "Attribute Lines",
+            "type": "array"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Currency"
+          },
+          "description_sale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Description Sale"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "image_thumbnail_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Image Thumbnail Url"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Image Url"
+          },
+          "list_price": {
+            "title": "List Price",
+            "type": "number"
+          },
+          "merchant_id": {
+            "title": "Merchant Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "price_currency_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Price Currency Id"
+          },
+          "taxes": {
+            "items": {
+              "$ref": "#/components/schemas/AdminTaxRow"
+            },
+            "title": "Taxes",
+            "type": "array"
+          },
+          "uom_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Uom Id"
+          },
+          "uom_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Uom Name"
+          },
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/AdminVariantResponse"
+            },
+            "title": "Variants",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "merchant_id",
+          "active",
+          "list_price"
+        ],
+        "title": "AdminProductDetailResponse",
+        "type": "object"
+      },
+      "AdminProductPatchBody": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Active"
+          },
+          "description_sale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Description Sale"
+          },
+          "image_1920": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Image 1920"
+          },
+          "list_price": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "List Price"
+          },
+          "merchant_id": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Merchant Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Name"
+          },
+          "price_currency_id": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Price Currency Id"
+          },
+          "taxes_id": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Taxes Id"
+          },
+          "uom_id": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Uom Id"
+          }
+        },
+        "title": "AdminProductPatchBody",
+        "type": "object"
+      },
+      "AdminProductResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Currency"
+          },
+          "description_sale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Description Sale"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "image_thumbnail_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Image Thumbnail Url"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Image Url"
+          },
+          "list_price": {
+            "title": "List Price",
+            "type": "number"
+          },
+          "merchant_id": {
+            "title": "Merchant Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "price_currency_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Price Currency Id"
+          },
+          "taxes": {
+            "items": {
+              "$ref": "#/components/schemas/AdminTaxRow"
+            },
+            "title": "Taxes",
+            "type": "array"
+          },
+          "uom_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Uom Id"
+          },
+          "uom_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Uom Name"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "merchant_id",
+          "active",
+          "list_price"
+        ],
+        "title": "AdminProductResponse",
+        "type": "object"
+      },
+      "AdminProductTemplateAttributeValueRow": {
+        "additionalProperties": false,
+        "properties": {
+          "html_color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Html Color"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "price_extra": {
+            "title": "Price Extra",
+            "type": "number"
+          },
+          "value_id": {
+            "title": "Value Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "value_id",
+          "name",
+          "price_extra"
+        ],
+        "title": "AdminProductTemplateAttributeValueRow",
+        "type": "object"
+      },
+      "AdminProductsListQuery": {
+        "properties": {
+          "limit": {
+            "default": 80,
+            "maximum": 200,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "merchant_id": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Merchant Id"
+          },
+          "offset": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "search": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Search"
+          }
+        },
+        "title": "AdminProductsListQuery",
+        "type": "object"
+      },
+      "AdminProductsPageResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminProductResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "merchant_id": {
+            "title": "Merchant Id",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "limit",
+          "offset",
+          "total",
+          "merchant_id"
+        ],
+        "title": "AdminProductsPageResponse",
+        "type": "object"
+      },
+      "AdminTaxRow": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "amount"
+        ],
+        "title": "AdminTaxRow",
+        "type": "object"
+      },
+      "AdminTaxesResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminTaxRow"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "AdminTaxesResponse",
+        "type": "object"
+      },
+      "AdminUomRow": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "AdminUomRow",
+        "type": "object"
+      },
+      "AdminUomsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminUomRow"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "AdminUomsResponse",
+        "type": "object"
+      },
+      "AdminVariantAttributeValueRow": {
+        "additionalProperties": false,
+        "properties": {
+          "attribute_id": {
+            "title": "Attribute Id",
+            "type": "integer"
+          },
+          "attribute_name": {
+            "title": "Attribute Name",
+            "type": "string"
+          },
+          "value_id": {
+            "title": "Value Id",
+            "type": "integer"
+          },
+          "value_name": {
+            "title": "Value Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "attribute_id",
+          "attribute_name",
+          "value_id",
+          "value_name"
+        ],
+        "title": "AdminVariantAttributeValueRow",
+        "type": "object"
+      },
+      "AdminVariantPatchBody": {
+        "additionalProperties": false,
+        "properties": {
+          "image_variant_1920": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Image Variant 1920"
+          }
+        },
+        "title": "AdminVariantPatchBody",
+        "type": "object"
+      },
+      "AdminVariantResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "attribute_values": {
+            "items": {
+              "$ref": "#/components/schemas/AdminVariantAttributeValueRow"
+            },
+            "title": "Attribute Values",
+            "type": "array"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Currency"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "image_thumbnail_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Image Thumbnail Url"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Image Url"
+          },
+          "lst_price": {
+            "title": "Lst Price",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "price_extra": {
+            "title": "Price Extra",
+            "type": "number"
+          },
+          "product_tmpl_id": {
+            "title": "Product Tmpl Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "product_tmpl_id",
+          "name",
+          "active",
+          "lst_price",
+          "price_extra"
+        ],
+        "title": "AdminVariantResponse",
+        "type": "object"
+      },
+      "AdminVariantsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminVariantResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "merchant_id": {
+            "title": "Merchant Id",
+            "type": "integer"
+          },
+          "product_tmpl_id": {
+            "title": "Product Tmpl Id",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "merchant_id",
+          "product_tmpl_id"
+        ],
+        "title": "AdminVariantsResponse",
+        "type": "object"
+      },
+      "MessageErrorResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "title": "Error",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "error",
+          "message"
+        ],
+        "title": "MessageErrorResponse",
+        "type": "object"
+      },
+      "SimpleErrorResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "title": "Error",
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "SimpleErrorResponse",
+        "type": "object"
+      },
+      "UnauthorizedErrorResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "description": "Normalmente 'unauthorized'",
+            "title": "Error",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "error",
+          "message"
+        ],
+        "title": "UnauthorizedErrorResponse",
+        "type": "object"
+      },
+      "ValidationDetailItem": {
+        "additionalProperties": false,
+        "properties": {
+          "loc": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Loc",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Msg",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationDetailItem",
+        "type": "object"
+      },
+      "ValidationErrorResponse": {
+        "additionalProperties": false,
+        "description": "Pydantic validation errors include ``details``; some handlers return only ``message``.",
+        "properties": {
+          "details": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ValidationDetailItem"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Details"
+          },
+          "error": {
+            "description": "Normalmente 'validation'",
+            "title": "Error",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "error",
+          "message"
+        ],
+        "title": "ValidationErrorResponse",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "adminBearer": {
+        "description": "Clave de alcance `merchant_store_admin` emitida por `POST /api/merchant_store/admin/login` (`Authorization: Bearer <access_token>`). El Bearer de dispositivo de la API de cliente no autentica estas rutas.",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "API REST JSON para que el responsable de un comercio gestione productos, variantes, precios, consulte pedidos y vea el dashboard bajo `/api/merchant_store/admin/`. El login emite una clave Bearer de alcance `merchant_store_admin`. La compa\u00f1\u00eda sale del usuario. Si Comercios est\u00e1 apagado, las rutas responden 404. Esta cuenta no entra a `/web`, `/json/2` ni XML-RPC. Los pedidos no incluyen datos del cliente.",
+    "title": "API de administraci\u00f3n de Comercios",
+    "version": "19.0.1.29.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/merchant_store/admin/attributes": {
+      "get": {
+        "operationId": "merchant_store_admin_attributes_list",
+        "parameters": [
+          {
+            "description": "Comercio a operar. Opcional si la cuenta tiene un solo comercio; obligatorio si tiene varios. Un comercio no asignado responde 404.",
+            "in": "query",
+            "name": "merchant_id",
+            "required": false,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAttributesResponse"
+                }
+              }
+            },
+            "description": "Respuesta correcta"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MessageErrorResponse"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "JSON no v\u00e1lido, error de validaci\u00f3n o regla de negocio"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorResponse"
+                }
+              }
+            },
+            "description": "Clave de API no v\u00e1lida o ausente"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso no encontrado o app Comercios desactivada para la compa\u00f1\u00eda"
+          }
+        },
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "summary": "Listar atributos que generan variantes"
+      },
+      "post": {
+        "operationId": "merchant_store_admin_attributes_create",
+        "parameters": [
+          {
+            "description": "Comercio a operar. Opcional si la cuenta tiene un solo comercio; obligatorio si tiene varios. Un comercio no asignado responde 404.",
+            "in": "query",
+            "name": "merchant_id",
+            "required": false,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminAttributeCreateBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAttributeRow"
+                }
+              }
+            },
+            "description": "Atributo creado"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MessageErrorResponse"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "JSON no v\u00e1lido, error de validaci\u00f3n o regla de negocio"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorResponse"
+                }
+              }
+            },
+            "description": "Clave de API no v\u00e1lida o ausente"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso no encontrado o app Comercios desactivada para la compa\u00f1\u00eda"
+          }
+        },
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "summary": "Crear atributo de variante"
+      }
+    },
+    "/api/merchant_store/admin/attributes/{attribute_id}/values": {
+      "post": {
+        "operationId": "merchant_store_admin_attribute_values_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attribute_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Comercio a operar. Opcional si la cuenta tiene un solo comercio; obligatorio si tiene varios. Un comercio no asignado responde 404.",
+            "in": "query",
+            "name": "merchant_id",
+            "required": false,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminAttributeValueCreateBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAttributeValueRow"
+                }
+              }
+            },
+            "description": "Valor creado"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MessageErrorResponse"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "JSON no v\u00e1lido, error de validaci\u00f3n o regla de negocio"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorResponse"
+                }
+              }
+            },
+            "description": "Clave de API no v\u00e1lida o ausente"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso no encontrado o app Comercios desactivada para la compa\u00f1\u00eda"
+          }
+        },
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "summary": "Crear valor de atributo"
+      }
+    },
+    "/api/merchant_store/admin/currencies": {
+      "get": {
+        "operationId": "merchant_store_admin_currencies_list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCurrenciesResponse"
+                }
+              }
+            },
+            "description": "Respuesta correcta"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorResponse"
+                }
+              }
+            },
+            "description": "Clave de API no v\u00e1lida o ausente"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso no encontrado o app Comercios desactivada para la compa\u00f1\u00eda"
+          }
+        },
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "summary": "Listar monedas activas"
+      }
+    },
+    "/api/merchant_store/admin/dashboard": {
+      "get": {
+        "description": "KPIs del periodo: productos del cat\u00e1logo, pedidos por estado, pendientes actuales, ingresos y ticket medio por moneda, comparaci\u00f3n con el periodo anterior y top de productos. Sin `date_from`/`date_to` usa el mes en curso en la zona horaria de la compa\u00f1\u00eda. No incluye datos del cliente.",
+        "operationId": "merchant_store_admin_dashboard",
+        "parameters": [
+          {
+            "description": "Comercio a operar. Opcional si la cuenta tiene un solo comercio; obligatorio si tiene varios. Un comercio no asignado responde 404.",
+            "in": "query",
+            "name": "merchant_id",
+            "required": false,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Inicio del periodo (YYYY-MM-DD). Debe enviarse junto con `date_to`. Si se omiten ambas, el periodo es el mes en curso.",
+            "in": "query",
+            "name": "date_from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Fin del periodo inclusive (YYYY-MM-DD). El rango m\u00e1ximo es 366 d\u00edas.",
+            "in": "query",
+            "name": "date_to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDashboardResponse"
+                }
+              }
+            },
+            "description": "Respuesta correcta"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MessageErrorResponse"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "JSON no v\u00e1lido, error de validaci\u00f3n o regla de negocio"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorResponse"
+                }
+              }
+            },
+            "description": "Clave de API no v\u00e1lida o ausente"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso no encontrado o app Comercios desactivada para la compa\u00f1\u00eda"
+          }
+        },
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "summary": "Resumen de estad\u00edsticas del comercio"
+      }
+    },
+    "/api/merchant_store/admin/dashboard/orders-timeseries": {
+      "get": {
+        "description": "Un punto por d\u00eda entre `date_from` y `date_to`, con d\u00edas vac\u00edos en cero. Cada punto incluye cantidad de pedidos e ingresos por moneda. Sin fechas usa el mes en curso.",
+        "operationId": "merchant_store_admin_dashboard_orders_timeseries",
+        "parameters": [
+          {
+            "description": "Comercio a operar. Opcional si la cuenta tiene un solo comercio; obligatorio si tiene varios. Un comercio no asignado responde 404.",
+            "in": "query",
+            "name": "merchant_id",
+            "required": false,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Inicio del periodo (YYYY-MM-DD). Debe enviarse junto con `date_to`. Si se omiten ambas, el periodo es el mes en curso.",
+            "in": "query",
+            "name": "date_from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Fin del periodo inclusive (YYYY-MM-DD). El rango m\u00e1ximo es 366 d\u00edas.",
+            "in": "query",
+            "name": "date_to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDashboardTimeseriesResponse"
+                }
+              }
+            },
+            "description": "Respuesta correcta"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MessageErrorResponse"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "JSON no v\u00e1lido, error de validaci\u00f3n o regla de negocio"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorResponse"
+                }
+              }
+            },
+            "description": "Clave de API no v\u00e1lida o ausente"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso no encontrado o app Comercios desactivada para la compa\u00f1\u00eda"
+          }
+        },
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "summary": "Serie diaria de pedidos del comercio"
+      }
+    },
+    "/api/merchant_store/admin/login": {
+      "post": {
+        "description": "Autentica una cuenta API de comercio con usuario y contrase\u00f1a. Devuelve una clave Bearer de alcance `merchant_store_admin`. Personal interno, portal o credenciales inv\u00e1lidas: 401.",
+        "operationId": "merchant_store_admin_login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminLoginBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminLoginResponse"
+                }
+              }
+            },
+            "description": "Respuesta correcta"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MessageErrorResponse"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "JSON no v\u00e1lido, error de validaci\u00f3n o regla de negocio"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorResponse"
+                }
+              }
+            },
+            "description": "Usuario o contrase\u00f1a no v\u00e1lidos"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso no encontrado o app Comercios desactivada para la compa\u00f1\u00eda"
+          }
+        },
+        "summary": "Iniciar sesi\u00f3n de responsable de comercio"
+      }
+    },
+    "/api/merchant_store/admin/orders": {
+      "get": {
+        "operationId": "merchant_store_admin_orders_list",
+        "parameters": [
+          {
+            "description": "Comercio a operar. Opcional si la cuenta tiene un solo comercio; obligatorio si tiene varios. Un comercio no asignado responde 404.",
+            "in": "query",
+            "name": "merchant_id",
+            "required": false,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "store_state",
+            "required": false,
+            "schema": {
+              "enum": [
+                "reviewing",
+                "negotiating",
+                "ready_for_delivery",
+                "delivered",
+                "canceled"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrdersPageResponse"
+                }
+              }
+            },
+            "description": "Respuesta correcta"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MessageErrorResponse"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "JSON no v\u00e1lido, error de validaci\u00f3n o regla de negocio"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorResponse"
+                }
+              }
+            },
+            "description": "Clave de API no v\u00e1lida o ausente"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso no encontrado o app Comercios desactivada para la compa\u00f1\u00eda"
+          }
+        },
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "summary": "Listar pedidos del comercio sin datos del cliente"
+      }
+    },
+    "/api/merchant_store/admin/orders/{order_id}": {
+      "get": {
+        "description": "El JSON no incluye partner, nombre, tel\u00e9fono, email, direcci\u00f3n, GPS ni `delivery_address` del cliente.",
+        "operationId": "merchant_store_admin_order_detail",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Comercio a operar. Opcional si la cuenta tiene un solo comercio; obligatorio si tiene varios. Un comercio no asignado responde 404.",
+            "in": "query",
+            "name": "merchant_id",
+            "required": false,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrderDetailResponse"
+                }
+              }
+            },
+            "description": "Respuesta correcta"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MessageErrorResponse"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "JSON no v\u00e1lido, error de validaci\u00f3n o regla de negocio"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorResponse"
+                }
+              }
+            },
+            "description": "Clave de API no v\u00e1lida o ausente"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso no encontrado o app Comercios desactivada para la compa\u00f1\u00eda"
+          }
+        },
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "summary": "Detalle de un pedido con l\u00edneas, sin datos del cliente"
+      }
+    },
+    "/api/merchant_store/admin/products": {
+      "get": {
+        "operationId": "merchant_store_admin_products_list",
+        "parameters": [
+          {
+            "description": "Comercio a operar. Opcional si la cuenta tiene un solo comercio; obligatorio si tiene varios. Un comercio no asignado responde 404.",
+            "in": "query",
+            "name": "merchant_id",
+            "required": false,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 80,
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "B\u00fasqueda por nombre de producto (coincidencia parcial, sin distinci\u00f3n de may\u00fasculas)",
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProductsPageResponse"
+                }
+              }
+            },
+            "description": "Respuesta correcta"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MessageErrorResponse"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "JSON no v\u00e1lido, error de validaci\u00f3n o regla de negocio"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorResponse"
+                }
+              }
+            },
+            "description": "Clave de API no v\u00e1lida o ausente"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso no encontrado o app Comercios desactivada para la compa\u00f1\u00eda"
+          }
+        },
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "summary": "Listar productos del comercio (incluye desactivados)"
+      },
+      "post": {
+        "operationId": "merchant_store_admin_products_create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminProductCreateBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProductResponse"
+                }
+              }
+            },
+            "description": "Producto creado"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MessageErrorResponse"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "JSON no v\u00e1lido, error de validaci\u00f3n o regla de negocio"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorResponse"
+                }
+              }
+            },
+            "description": "Clave de API no v\u00e1lida o ausente"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso no encontrado o app Comercios desactivada para la compa\u00f1\u00eda"
+          }
+        },
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "summary": "Crear producto del comercio"
+      }
+    },
+    "/api/merchant_store/admin/products/{product_id}": {
+      "delete": {
+        "description": "Hace `unlink`. Si el producto ya se us\u00f3 en pedidos, se rechaza; desactivar (`active=false`) sigue disponible.",
+        "operationId": "merchant_store_admin_product_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Comercio a operar. Opcional si la cuenta tiene un solo comercio; obligatorio si tiene varios. Un comercio no asignado responde 404.",
+            "in": "query",
+            "name": "merchant_id",
+            "required": false,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProductDeletedResponse"
+                }
+              }
+            },
+            "description": "Respuesta correcta"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MessageErrorResponse"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "JSON no v\u00e1lido, error de validaci\u00f3n o regla de negocio"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorResponse"
+                }
+              }
+            },
+            "description": "Clave de API no v\u00e1lida o ausente"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso no encontrado o app Comercios desactivada para la compa\u00f1\u00eda"
+          }
+        },
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "summary": "Eliminar producto del comercio"
+      },
+      "get": {
+        "operationId": "merchant_store_admin_product_detail",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Comercio a operar. Opcional si la cuenta tiene un solo comercio; obligatorio si tiene varios. Un comercio no asignado responde 404.",
+            "in": "query",
+            "name": "merchant_id",
+            "required": false,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProductDetailResponse"
+                }
+              }
+            },
+            "description": "Respuesta correcta"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MessageErrorResponse"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "JSON no v\u00e1lido, error de validaci\u00f3n o regla de negocio"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorResponse"
+                }
+              }
+            },
+            "description": "Clave de API no v\u00e1lida o ausente"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso no encontrado o app Comercios desactivada para la compa\u00f1\u00eda"
+          }
+        },
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "summary": "Detalle de producto con l\u00edneas de atributo y variantes"
+      },
+      "patch": {
+        "description": "`merchant_id` de consulta resuelve el comercio actual. El cuerpo puede incluir otro `merchant_id` asignado para reasignar el producto.",
+        "operationId": "merchant_store_admin_product_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Comercio a operar. Opcional si la cuenta tiene un solo comercio; obligatorio si tiene varios. Un comercio no asignado responde 404.",
+            "in": "query",
+            "name": "merchant_id",
+            "required": false,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminProductPatchBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProductResponse"
+                }
+              }
+            },
+            "description": "Respuesta correcta"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MessageErrorResponse"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "JSON no v\u00e1lido, error de validaci\u00f3n o regla de negocio"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorResponse"
+                }
+              }
+            },
+            "description": "Clave de API no v\u00e1lida o ausente"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso no encontrado o app Comercios desactivada para la compa\u00f1\u00eda"
+          }
+        },
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "summary": "Editar producto del comercio"
+      }
+    },
+    "/api/merchant_store/admin/products/{product_id}/attribute-values": {
+      "patch": {
+        "operationId": "merchant_store_admin_product_attribute_values_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Comercio a operar. Opcional si la cuenta tiene un solo comercio; obligatorio si tiene varios. Un comercio no asignado responde 404.",
+            "in": "query",
+            "name": "merchant_id",
+            "required": false,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminProductAttributeValuesPatchBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProductDetailResponse"
+                }
+              }
+            },
+            "description": "Respuesta correcta"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MessageErrorResponse"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "JSON no v\u00e1lido, error de validaci\u00f3n o regla de negocio"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorResponse"
+                }
+              }
+            },
+            "description": "Clave de API no v\u00e1lida o ausente"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso no encontrado o app Comercios desactivada para la compa\u00f1\u00eda"
+          }
+        },
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "summary": "Actualizar el extra de precio de valores de atributo"
+      }
+    },
+    "/api/merchant_store/admin/products/{product_id}/attributes": {
+      "put": {
+        "description": "Odoo regenera las variantes. Los extras de precio se vuelven a poner despu\u00e9s con `PATCH .../attribute-values`.",
+        "operationId": "merchant_store_admin_product_attributes_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Comercio a operar. Opcional si la cuenta tiene un solo comercio; obligatorio si tiene varios. Un comercio no asignado responde 404.",
+            "in": "query",
+            "name": "merchant_id",
+            "required": false,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminProductAttributesBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProductDetailResponse"
+                }
+              }
+            },
+            "description": "Respuesta correcta"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MessageErrorResponse"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "JSON no v\u00e1lido, error de validaci\u00f3n o regla de negocio"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorResponse"
+                }
+              }
+            },
+            "description": "Clave de API no v\u00e1lida o ausente"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso no encontrado o app Comercios desactivada para la compa\u00f1\u00eda"
+          }
+        },
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "summary": "Sustituir las l\u00edneas de atributo del producto"
+      }
+    },
+    "/api/merchant_store/admin/products/{product_id}/variants": {
+      "get": {
+        "operationId": "merchant_store_admin_product_variants_list",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Comercio a operar. Opcional si la cuenta tiene un solo comercio; obligatorio si tiene varios. Un comercio no asignado responde 404.",
+            "in": "query",
+            "name": "merchant_id",
+            "required": false,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminVariantsResponse"
+                }
+              }
+            },
+            "description": "Respuesta correcta"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MessageErrorResponse"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "JSON no v\u00e1lido, error de validaci\u00f3n o regla de negocio"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorResponse"
+                }
+              }
+            },
+            "description": "Clave de API no v\u00e1lida o ausente"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso no encontrado o app Comercios desactivada para la compa\u00f1\u00eda"
+          }
+        },
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "summary": "Listar variantes del producto (incluye archivadas)"
+      }
+    },
+    "/api/merchant_store/admin/products/{product_id}/variants/{variant_id}": {
+      "patch": {
+        "operationId": "merchant_store_admin_product_variant_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "variant_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Comercio a operar. Opcional si la cuenta tiene un solo comercio; obligatorio si tiene varios. Un comercio no asignado responde 404.",
+            "in": "query",
+            "name": "merchant_id",
+            "required": false,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminVariantPatchBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminVariantResponse"
+                }
+              }
+            },
+            "description": "Respuesta correcta"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MessageErrorResponse"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "JSON no v\u00e1lido, error de validaci\u00f3n o regla de negocio"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorResponse"
+                }
+              }
+            },
+            "description": "Clave de API no v\u00e1lida o ausente"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso no encontrado o app Comercios desactivada para la compa\u00f1\u00eda"
+          }
+        },
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "summary": "Editar imagen de una variante"
+      }
+    },
+    "/api/merchant_store/admin/taxes": {
+      "get": {
+        "operationId": "merchant_store_admin_taxes_list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTaxesResponse"
+                }
+              }
+            },
+            "description": "Respuesta correcta"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorResponse"
+                }
+              }
+            },
+            "description": "Clave de API no v\u00e1lida o ausente"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso no encontrado o app Comercios desactivada para la compa\u00f1\u00eda"
+          }
+        },
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "summary": "Listar impuestos de venta de la compa\u00f1\u00eda"
+      }
+    },
+    "/api/merchant_store/admin/uoms": {
+      "get": {
+        "operationId": "merchant_store_admin_uoms_list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUomsResponse"
+                }
+              }
+            },
+            "description": "Respuesta correcta"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorResponse"
+                }
+              }
+            },
+            "description": "Clave de API no v\u00e1lida o ausente"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso no encontrado o app Comercios desactivada para la compa\u00f1\u00eda"
+          }
+        },
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "summary": "Listar unidades de medida"
+      }
+    }
+  },
+  "tags": [
+    {
+      "description": "API de administraci\u00f3n de comercios",
+      "name": "merchant_store_admin"
+    }
+  ]
+}

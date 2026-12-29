@@ -6,6 +6,7 @@ from . import messaging_price
 from . import product_product
 from . import product_template
 from . import res_company
+from . import res_users
 from . import sale_order
 from . import sale_report
 from . import product_sale_report

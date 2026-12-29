@@ -38,4 +38,12 @@
         action="product.attribute_action"
         sequence="40"
         groups="merchant_store.group_merchant_store_user,base.group_system"/>
+
+    <menuitem
+        id="menu_merchant_store_api_user"
+        name="Responsables"
+        parent="menu_merchant_store_root"
+        action="action_merchant_store_api_user"
+        sequence="50"
+        groups="merchant_store.group_merchant_store_user,base.group_system"/>
 </odoo>

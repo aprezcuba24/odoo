@@ -28,7 +28,7 @@ CORS_HEADERS = [
         'Access-Control-Allow-Headers',
         'Accept, Authorization, Content-Type, X-Api-Key, X-App-Version, X-Company-Slug',
     ),
-    ('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, OPTIONS'),
+    ('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS'),
     ('Access-Control-Max-Age', '86400'),
 ]
 
