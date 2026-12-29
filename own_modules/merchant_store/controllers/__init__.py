@@ -2,6 +2,7 @@
 
 from . import admin_auth
 from . import admin_dashboard
+from . import admin_merchants
 from . import admin_orders
 from . import admin_products
 from . import admin_variants

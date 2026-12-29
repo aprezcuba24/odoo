@@ -43,6 +43,16 @@ class TestMerchantStoreApiAssignment(TransactionCase):
             'name': 'Assignment Merchant B',
             'company_id': cls.company_b.id,
         })
+        cls.merchant_a_inactive = Merchant.create({
+            'name': 'Assignment Merchant A Inactive',
+            'company_id': cls.company_a.id,
+            'active': False,
+        })
+        cls.merchant_b_inactive = Merchant.create({
+            'name': 'Assignment Merchant B Inactive',
+            'company_id': cls.company_b.id,
+            'active': False,
+        })
 
     def _api_users(self, staff, company):
         return self.env['res.users'].with_user(staff).with_company(company).with_context(
@@ -192,3 +202,52 @@ class TestMerchantStoreApiAssignment(TransactionCase):
             )
 
         self.assertTrue(template_domain)
+
+    def test_staff_assigns_inactive_merchant_of_same_company(self):
+        api_user = self._create_api_user(
+            'responsable_comercio_inactivo',
+            self.merchant_a_inactive,
+        )
+        api_user.invalidate_recordset()
+        self.assertEqual(api_user.merchant_store_merchant_ids, self.merchant_a_inactive)
+        labeled = self.merchant_a_inactive.with_context(
+            merchant_store_show_inactive=True,
+        )
+        self.assertEqual(
+            labeled.display_name,
+            'Assignment Merchant A Inactive (deshabilitado)',
+        )
+        self.assertEqual(
+            self.merchant_a_inactive.display_name,
+            'Assignment Merchant A Inactive',
+        )
+
+        found = self.env['merchant_store.merchant'].with_user(api_user).with_company(
+            self.company_a,
+        ).with_context(active_test=False).search([])
+        self.assertEqual(found, self.merchant_a_inactive)
+
+    def test_assigning_inactive_merchant_of_other_company_is_rejected(self):
+        api_user = self._create_api_user('responsable_inactivo_otra_compania')
+        with self.assertRaises(ValidationError):
+            api_user.with_user(self.staff_a).with_company(self.company_a).with_context(
+                merchant_store_api_user=True,
+            ).write({
+                'merchant_store_merchant_ids': [Command.set([self.merchant_b_inactive.id])],
+            })
+
+    def test_product_rules_include_inactive_assigned_merchant(self):
+        api_user = self._create_api_user(
+            'responsable_reglas_inactivo',
+            self.merchant_a_inactive,
+        )
+        product = self.env['product.template'].with_company(self.company_a).create({
+            'name': 'Producto comercio inactivo',
+            'list_price': 9.0,
+            'merchant_id': self.merchant_a_inactive.id,
+            'sale_ok': True,
+        })
+        rule = self.env['ir.rule'].with_user(api_user).with_company(self.company_a)
+        template_domain = rule._compute_domain('product.template', 'read')
+        templates = self.env['product.template'].sudo().search(template_domain)
+        self.assertIn(product, templates)

@@ -690,6 +690,52 @@
         "title": "AdminMerchantQuery",
         "type": "object"
       },
+      "AdminMerchantRow": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "active"
+        ],
+        "title": "AdminMerchantRow",
+        "type": "object"
+      },
+      "AdminMerchantsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminMerchantRow"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "AdminMerchantsResponse",
+        "type": "object"
+      },
       "AdminOrderDetailResponse": {
         "additionalProperties": false,
         "properties": {
@@ -2236,7 +2282,7 @@
         "operationId": "merchant_store_admin_attributes_list",
         "parameters": [
           {
-            "description": "Comercio a operar. Opcional si la cuenta tiene un solo comercio; obligatorio si tiene varios. Un comercio no asignado responde 404.",
+            "description": "Comercio a operar, activo o deshabilitado. Opcional si la cuenta tiene un solo comercio asignado; obligatorio si tiene varios. Un comercio no asignado responde 404.",
             "in": "query",
             "name": "merchant_id",
             "required": false,
@@ -2306,7 +2352,7 @@
         "operationId": "merchant_store_admin_attributes_create",
         "parameters": [
           {
-            "description": "Comercio a operar. Opcional si la cuenta tiene un solo comercio; obligatorio si tiene varios. Un comercio no asignado responde 404.",
+            "description": "Comercio a operar, activo o deshabilitado. Opcional si la cuenta tiene un solo comercio asignado; obligatorio si tiene varios. Un comercio no asignado responde 404.",
             "in": "query",
             "name": "merchant_id",
             "required": false,
@@ -2396,7 +2442,7 @@
             }
           },
           {
-            "description": "Comercio a operar. Opcional si la cuenta tiene un solo comercio; obligatorio si tiene varios. Un comercio no asignado responde 404.",
+            "description": "Comercio a operar, activo o deshabilitado. Opcional si la cuenta tiene un solo comercio asignado; obligatorio si tiene varios. Un comercio no asignado responde 404.",
             "in": "query",
             "name": "merchant_id",
             "required": false,
@@ -2522,7 +2568,7 @@
         "operationId": "merchant_store_admin_dashboard",
         "parameters": [
           {
-            "description": "Comercio a operar. Opcional si la cuenta tiene un solo comercio; obligatorio si tiene varios. Un comercio no asignado responde 404.",
+            "description": "Comercio a operar, activo o deshabilitado. Opcional si la cuenta tiene un solo comercio asignado; obligatorio si tiene varios. Un comercio no asignado responde 404.",
             "in": "query",
             "name": "merchant_id",
             "required": false,
@@ -2615,7 +2661,7 @@
         "operationId": "merchant_store_admin_dashboard_orders_timeseries",
         "parameters": [
           {
-            "description": "Comercio a operar. Opcional si la cuenta tiene un solo comercio; obligatorio si tiene varios. Un comercio no asignado responde 404.",
+            "description": "Comercio a operar, activo o deshabilitado. Opcional si la cuenta tiene un solo comercio asignado; obligatorio si tiene varios. Un comercio no asignado responde 404.",
             "in": "query",
             "name": "merchant_id",
             "required": false,
@@ -2768,12 +2814,56 @@
         "summary": "Iniciar sesi\u00f3n de responsable de comercio"
       }
     },
+    "/api/merchant_store/admin/merchants": {
+      "get": {
+        "description": "Devuelve los comercios asignados a la cuenta, incluidos los deshabilitados. Una cuenta sin comercios recibe una lista vac\u00eda.",
+        "operationId": "merchant_store_admin_merchants_list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminMerchantsResponse"
+                }
+              }
+            },
+            "description": "Respuesta correcta"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorResponse"
+                }
+              }
+            },
+            "description": "Clave de API no v\u00e1lida o ausente"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso no encontrado o app Comercios desactivada para la compa\u00f1\u00eda"
+          }
+        },
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "summary": "Listar comercios asignados"
+      }
+    },
     "/api/merchant_store/admin/orders": {
       "get": {
         "operationId": "merchant_store_admin_orders_list",
         "parameters": [
           {
-            "description": "Comercio a operar. Opcional si la cuenta tiene un solo comercio; obligatorio si tiene varios. Un comercio no asignado responde 404.",
+            "description": "Comercio a operar, activo o deshabilitado. Opcional si la cuenta tiene un solo comercio asignado; obligatorio si tiene varios. Un comercio no asignado responde 404.",
             "in": "query",
             "name": "merchant_id",
             "required": false,
@@ -2890,7 +2980,7 @@
             }
           },
           {
-            "description": "Comercio a operar. Opcional si la cuenta tiene un solo comercio; obligatorio si tiene varios. Un comercio no asignado responde 404.",
+            "description": "Comercio a operar, activo o deshabilitado. Opcional si la cuenta tiene un solo comercio asignado; obligatorio si tiene varios. Un comercio no asignado responde 404.",
             "in": "query",
             "name": "merchant_id",
             "required": false,
@@ -2962,7 +3052,7 @@
         "operationId": "merchant_store_admin_products_list",
         "parameters": [
           {
-            "description": "Comercio a operar. Opcional si la cuenta tiene un solo comercio; obligatorio si tiene varios. Un comercio no asignado responde 404.",
+            "description": "Comercio a operar, activo o deshabilitado. Opcional si la cuenta tiene un solo comercio asignado; obligatorio si tiene varios. Un comercio no asignado responde 404.",
             "in": "query",
             "name": "merchant_id",
             "required": false,
@@ -3141,7 +3231,7 @@
             }
           },
           {
-            "description": "Comercio a operar. Opcional si la cuenta tiene un solo comercio; obligatorio si tiene varios. Un comercio no asignado responde 404.",
+            "description": "Comercio a operar, activo o deshabilitado. Opcional si la cuenta tiene un solo comercio asignado; obligatorio si tiene varios. Un comercio no asignado responde 404.",
             "in": "query",
             "name": "merchant_id",
             "required": false,
@@ -3219,7 +3309,7 @@
             }
           },
           {
-            "description": "Comercio a operar. Opcional si la cuenta tiene un solo comercio; obligatorio si tiene varios. Un comercio no asignado responde 404.",
+            "description": "Comercio a operar, activo o deshabilitado. Opcional si la cuenta tiene un solo comercio asignado; obligatorio si tiene varios. Un comercio no asignado responde 404.",
             "in": "query",
             "name": "merchant_id",
             "required": false,
@@ -3298,7 +3388,7 @@
             }
           },
           {
-            "description": "Comercio a operar. Opcional si la cuenta tiene un solo comercio; obligatorio si tiene varios. Un comercio no asignado responde 404.",
+            "description": "Comercio a operar, activo o deshabilitado. Opcional si la cuenta tiene un solo comercio asignado; obligatorio si tiene varios. Un comercio no asignado responde 404.",
             "in": "query",
             "name": "merchant_id",
             "required": false,
@@ -3388,7 +3478,7 @@
             }
           },
           {
-            "description": "Comercio a operar. Opcional si la cuenta tiene un solo comercio; obligatorio si tiene varios. Un comercio no asignado responde 404.",
+            "description": "Comercio a operar, activo o deshabilitado. Opcional si la cuenta tiene un solo comercio asignado; obligatorio si tiene varios. Un comercio no asignado responde 404.",
             "in": "query",
             "name": "merchant_id",
             "required": false,
@@ -3479,7 +3569,7 @@
             }
           },
           {
-            "description": "Comercio a operar. Opcional si la cuenta tiene un solo comercio; obligatorio si tiene varios. Un comercio no asignado responde 404.",
+            "description": "Comercio a operar, activo o deshabilitado. Opcional si la cuenta tiene un solo comercio asignado; obligatorio si tiene varios. Un comercio no asignado responde 404.",
             "in": "query",
             "name": "merchant_id",
             "required": false,
@@ -3569,7 +3659,7 @@
             }
           },
           {
-            "description": "Comercio a operar. Opcional si la cuenta tiene un solo comercio; obligatorio si tiene varios. Un comercio no asignado responde 404.",
+            "description": "Comercio a operar, activo o deshabilitado. Opcional si la cuenta tiene un solo comercio asignado; obligatorio si tiene varios. Un comercio no asignado responde 404.",
             "in": "query",
             "name": "merchant_id",
             "required": false,
@@ -3657,7 +3747,7 @@
             }
           },
           {
-            "description": "Comercio a operar. Opcional si la cuenta tiene un solo comercio; obligatorio si tiene varios. Un comercio no asignado responde 404.",
+            "description": "Comercio a operar, activo o deshabilitado. Opcional si la cuenta tiene un solo comercio asignado; obligatorio si tiene varios. Un comercio no asignado responde 404.",
             "in": "query",
             "name": "merchant_id",
             "required": false,

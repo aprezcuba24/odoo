@@ -100,8 +100,9 @@ _ADMIN_MERCHANT_ID_QUERY = {
     'in': 'query',
     'required': False,
     'description': (
-        'Comercio a operar. Opcional si la cuenta tiene un solo comercio; '
-        'obligatorio si tiene varios. Un comercio no asignado responde 404.'
+        'Comercio a operar, activo o deshabilitado. Opcional si la cuenta tiene un '
+        'solo comercio asignado; obligatorio si tiene varios. Un comercio no '
+        'asignado responde 404.'
     ),
     'schema': {'type': 'integer', 'exclusiveMinimum': 0},
 }
@@ -215,6 +216,22 @@ def build_admin_spec(pkg_name: str) -> dict[str, Any]:
                         'UnauthorizedErrorResponse',
                         'Usuario o contraseña no válidos',
                     ),
+                    **not_found,
+                },
+            },
+        },
+        '/api/merchant_store/admin/merchants': {
+            'get': {
+                'summary': 'Listar comercios asignados',
+                'description': (
+                    'Devuelve los comercios asignados a la cuenta, incluidos los '
+                    'deshabilitados. Una cuenta sin comercios recibe una lista vacía.'
+                ),
+                'operationId': 'merchant_store_admin_merchants_list',
+                'security': admin_security,
+                'responses': {
+                    '200': _ok('AdminMerchantsResponse'),
+                    **unauthorized,
                     **not_found,
                 },
             },

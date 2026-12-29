@@ -119,6 +119,7 @@ Cambiar el estado del pedido, confirmar la suborden, stock, costo, facturas, com
 - [x] **8. Contrato.** OpenAPI de administración y prompt para las otras aplicaciones. Plan: [`08-contrato.md`](08-contrato.md).
 - [x] **9. Pruebas de aislamiento.** Pruebas de aislamiento y de que la cuenta no entra a otras partes del sistema. Plan: [`09-aislamiento.md`](09-aislamiento.md).
 - [x] **10. Dashboard.** Estadísticas del comercio para la app externa. Nota: [`10-dashboard.md`](10-dashboard.md).
+- [x] **11. Comercios inactivos.** Asignar comercios deshabilitados y gestionarlos desde la API. Plan: [`11-comercios-inactivos.md`](11-comercios-inactivos.md).
 
 ## Siguiente paso
 

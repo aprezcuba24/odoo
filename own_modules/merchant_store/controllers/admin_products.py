@@ -15,7 +15,6 @@ from odoo.addons.order_bridge.utils.decorators import (
     api_validated_json_body,
     api_validated_query,
 )
-from odoo.addons.order_bridge.utils.serialization import _product_template_image_urls
 
 from ..schemas.admin import (
     AdminCurrenciesResponse,
@@ -33,6 +32,7 @@ from ..schemas.admin import (
     AdminUomsResponse,
 )
 from ..utils.admin import (
+    admin_product_template_image_urls,
     admin_product_templates,
     find_admin_product,
     resolve_merchant_store_admin_merchant,
@@ -67,7 +67,7 @@ def _tax_rows(taxes):
 
 
 def _product_response(product):
-    image_url, thumb_url = _product_template_image_urls(product)
+    image_url, thumb_url = admin_product_template_image_urls(product)
     currency = product.price_currency_id or product.currency_id
     return AdminProductResponse(
         id=product.id,

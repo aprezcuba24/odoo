@@ -57,6 +57,7 @@ class TestMerchantStoreOpenapi(TransactionCase):
         self.assertIn('adminBearer', generated['components']['securitySchemes'])
         self.assertIn('/api/merchant_store/admin/login', generated['paths'])
         self.assertIn('/api/merchant_store/admin/products', generated['paths'])
+        self.assertIn('/api/merchant_store/admin/merchants', generated['paths'])
         self.assertIn('/api/merchant_store/admin/orders', generated['paths'])
         self.assertIn('/api/merchant_store/admin/dashboard', generated['paths'])
         self.assertIn(

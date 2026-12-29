@@ -20,10 +20,13 @@ La compañía sale del usuario. El slug de Tienda Apk (`X-Company-Slug`) no aute
 
 ## Comercio (`merchant_id`)
 
-- Si la cuenta tiene un solo comercio, se puede omitir `merchant_id` y el servidor usa ese.
+- Listar comercios asignados (incluye deshabilitados): `GET /api/merchant_store/admin/merchants` → `{ items: [{ id, name, active }], total }`. Una cuenta sin comercios recibe una lista vacía.
+- Si la cuenta tiene un solo comercio asignado, activo o deshabilitado, se puede omitir `merchant_id` y el servidor usa ese.
 - Si tiene varios, `merchant_id` es obligatorio. Si falta: `400`.
 - Un comercio no asignado, de otra compañía, o un recurso de otro comercio: `404`.
 - En listados y detalles, `merchant_id` va en query. En `POST /products` va en el cuerpo. En `PATCH`/`PUT` de producto, variantes y atributos, `merchant_id` va en query. El cuerpo de `PATCH` de producto puede llevar otro `merchant_id` asignado para reasignar el producto.
+- El responsable puede gestionar productos, pedidos y dashboard de un comercio asignado aunque esté deshabilitado. El catálogo de cliente sigue ocultando ese comercio.
+- Las `image_url` de productos de un comercio deshabilitado, o de productos inactivos o no vendibles, llevan `access_token`. Hay que usar esa URL tal cual para cargar la imagen.
 
 ## Productos
 

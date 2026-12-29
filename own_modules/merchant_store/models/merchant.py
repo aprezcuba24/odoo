@@ -1,6 +1,6 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from odoo import fields, models
+from odoo import _, api, fields, models
 
 
 class MerchantStoreMerchant(models.Model):
@@ -26,6 +26,16 @@ class MerchantStoreMerchant(models.Model):
         'merchant_id',
         string='Tarifas de mensajería',
     )
+
+    @api.depends_context('merchant_store_show_inactive')
+    def _compute_display_name(self):
+        super()._compute_display_name()
+        if not self.env.context.get('merchant_store_show_inactive'):
+            return
+        for merchant in self:
+            if merchant.active or not merchant.name:
+                continue
+            merchant.display_name = _('%s (deshabilitado)', merchant.name)
 
     def get_messaging_terms(self, neighborhood):
         """Return ``(price, negotiable)`` for ``neighborhood``.

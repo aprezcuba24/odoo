@@ -39,6 +39,10 @@ class ResUsers(models.Model):
         'merchant_id',
         string='Comercios asignados',
         bypass_search_access=True,
+        context={
+            'active_test': False,
+            'merchant_store_show_inactive': True,
+        },
     )
 
     @property

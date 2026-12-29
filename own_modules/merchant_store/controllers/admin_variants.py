@@ -13,10 +13,6 @@ from odoo.addons.order_bridge.utils.decorators import (
     api_validated_json_body,
     api_validated_query,
 )
-from odoo.addons.order_bridge.utils.serialization import (
-    _product_image_urls,
-    _product_template_image_urls,
-)
 
 from ..schemas.admin import (
     AdminAttributeCreateBody,
@@ -37,6 +33,8 @@ from ..schemas.admin import (
     AdminVariantsResponse,
 )
 from ..utils.admin import (
+    admin_product_template_image_urls,
+    admin_product_variant_image_urls,
     find_admin_product,
     resolve_merchant_store_admin_merchant,
 )
@@ -100,7 +98,7 @@ def _product_variants(product):
 
 
 def _variant_response(variant):
-    image_url, thumb_url = _product_image_urls(variant)
+    image_url, thumb_url = admin_product_variant_image_urls(variant)
     currency = variant.currency_id
     attribute_values = []
     ptavs = variant.product_template_attribute_value_ids.sorted(
@@ -157,7 +155,7 @@ def _attribute_line_out(line):
 
 
 def product_detail_response(product):
-    image_url, thumb_url = _product_template_image_urls(product)
+    image_url, thumb_url = admin_product_template_image_urls(product)
     currency = product.price_currency_id or product.currency_id
     lines = product.attribute_line_ids.sorted(lambda rec: (rec.sequence, rec.id))
     return AdminProductDetailResponse(

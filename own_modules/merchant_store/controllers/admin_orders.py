@@ -10,7 +10,6 @@ from odoo.addons.order_bridge.utils.decorators import (
     api_json_response,
     api_validated_query,
 )
-from odoo.addons.order_bridge.utils.serialization import _product_image_urls
 
 from ..schemas.admin import (
     AdminMerchantQuery,
@@ -21,6 +20,7 @@ from ..schemas.admin import (
     AdminOrderSummary,
 )
 from ..utils.admin import (
+    admin_product_variant_image_urls,
     find_admin_order,
     resolve_merchant_store_admin_merchant,
 )
@@ -62,7 +62,7 @@ def _line_image_urls(line):
     if not product:
         return None, None
     try:
-        return _product_image_urls(product)
+        return admin_product_variant_image_urls(product)
     except AccessError:
         return None, None
 

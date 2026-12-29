@@ -51,6 +51,21 @@ class AdminLoginResponse(BaseModel):
     expires_at: datetime
 
 
+class AdminMerchantRow(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: int
+    name: str
+    active: bool
+
+
+class AdminMerchantsResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    items: list[AdminMerchantRow]
+    total: int
+
+
 class AdminMerchantQuery(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
