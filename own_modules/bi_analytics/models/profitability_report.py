@@ -50,12 +50,16 @@ class BiProfitabilityReport(models.Model):
         return SQL('%s %s', self._select(), self._from())
 
     def _select(self) -> SQL:
+        # Keep the synthetic id inside PostgreSQL int4 (Odoo Id columns).
+        # ``company_id * 1_000_000 + YYYYMMDD`` overflows once company ids pass
+        # ~2127. Days since 2000-01-01 stay below 100_000 until year 2273, so
+        # company ids can grow past 21_000 without colliding or overflowing.
         return SQL(
             """
                 SELECT
                     (
-                        (c.id * 1000000)
-                        + to_char(cal.period_date, 'YYYYMMDD')::int
+                        (c.id * 100000)
+                        + (cal.period_date::date - DATE '2000-01-01')
                     ) AS id,
                     c.id AS company_id,
                     c.currency_id AS currency_id,

@@ -379,6 +379,53 @@ class TestBiProfitabilityReport(TransactionCase):
         self.assertEqual(summary.date_from, fields.Date.to_date('2018-08-01'))
         self.assertEqual(summary.date_to, fields.Date.to_date('2018-08-31'))
 
+    def test_profitability_report_ids_fit_int4_for_high_company_id(self):
+        """Synthetic ids must stay inside PostgreSQL int4 for large company ids."""
+        self.env.cr.execute(
+            """
+            SELECT setval(
+                'res_company_id_seq',
+                GREATEST(
+                    (SELECT last_value FROM res_company_id_seq),
+                    3000
+                )
+            )
+            """,
+        )
+        company = self.env['res.company'].create({
+            'name': 'BI Profitability High Id Co',
+        })
+        self.assertGreaterEqual(company.id, 3000)
+        partner = self.env['res.partner'].create({
+            'name': 'BI Profitability High Id Customer',
+            'company_id': company.id,
+        })
+        product = self.env['product.product'].with_company(company).create({
+            'name': 'BI Profitability High Id Product',
+            'sale_ok': True,
+            'list_price': 10.0,
+            'standard_price': 4.0,
+        })
+        sale_day = fields.Date.to_date('2018-10-05')
+        sale_datetime = fields.Datetime.to_datetime(sale_day).replace(hour=12)
+        order = self.env['sale.order'].with_company(company).create({
+            'partner_id': partner.id,
+            'order_line': [(0, 0, {
+                'product_id': product.id,
+                'product_uom_qty': 2.0,
+                'price_unit': 10.0,
+            })],
+        })
+        order.action_confirm()
+        order.date_order = sale_datetime
+        self.env.flush_all()
+
+        report = self._search_report([('date', '=', sale_day)], company=company)
+        self.assertEqual(len(report), 1)
+        self.assertGreater(report.id, 0)
+        self.assertLessEqual(report.id, 2147483647)
+        self.assertAlmostEqual(report.sale_amount, 20.0)
+
     def test_profitability_report_excludes_full_delivery_return(self):
         """Fully returned deliveries must not count toward daily sales."""
         sale_day = fields.Date.to_date('2018-09-12')
