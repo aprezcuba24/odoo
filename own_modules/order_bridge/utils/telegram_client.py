@@ -18,7 +18,7 @@ import re
 import urllib.error
 import urllib.request
 
-from odoo.tools.misc import formatLang
+from odoo.tools.misc import formatLang, get_lang
 
 _logger = logging.getLogger(__name__)
 
@@ -27,6 +27,7 @@ _config_warned = False
 _PARSE_MODE = 'Markdown'
 _API_URL = 'https://api.telegram.org/bot{token}/sendMessage'
 _MARKDOWN_ESCAPE_RE = re.compile(r'([_*`\[])')
+_PRODUCT_UOM_PRECISION = 'Product Unit'
 
 
 def escape_markdown(text: str) -> str:
@@ -40,8 +41,26 @@ def format_money(order, amount: float) -> str:
     return escape_markdown(formatLang(order.env, amount, currency_obj=order.currency_id))
 
 
+def _strip_trailing_decimal_zeros(formatted: str, decimal_point: str) -> str:
+    """Drop insignificant trailing zeros so ``2.00`` stays ``2`` and ``6.80`` becomes ``6.8``."""
+    if decimal_point not in formatted:
+        return formatted
+    integer, fraction = formatted.rsplit(decimal_point, 1)
+    fraction = fraction.rstrip('0')
+    if not fraction:
+        return integer
+    return f'{integer}{decimal_point}{fraction}'
+
+
+def format_qty_value(env, qty: float) -> str:
+    """Format a quantity with Product Unit precision, without Markdown escaping."""
+    formatted = formatLang(env, qty, dp=_PRODUCT_UOM_PRECISION, grouping=False)
+    decimal_point = get_lang(env).decimal_point or '.'
+    return _strip_trailing_decimal_zeros(formatted, decimal_point)
+
+
 def format_qty(order, qty: float) -> str:
-    return escape_markdown(formatLang(order.env, qty, digits=0, grouping=False))
+    return escape_markdown(format_qty_value(order.env, qty))
 
 
 def _chat_id_from_company(company) -> str:

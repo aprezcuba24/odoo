@@ -5,12 +5,21 @@ import os
 from contextlib import contextmanager
 from unittest.mock import MagicMock, patch
 
-from odoo.addons.order_bridge.listeners import order_created_listener as listener_module
-from odoo.addons.order_bridge.utils import telegram_client as telegram_client_module
-from odoo.addons.order_bridge.utils.telegram_client import escape_markdown
-from odoo.addons.order_bridge.utils.telegram_order_message import format_order_created_message
 from odoo.fields import Command
 from odoo.tests.common import TransactionCase, tagged
+from odoo.tools.misc import formatLang
+
+from odoo.addons.order_bridge.listeners import order_created_listener as listener_module
+from odoo.addons.order_bridge.utils import telegram_client as telegram_client_module
+from odoo.addons.order_bridge.utils.telegram_client import (
+    escape_markdown,
+    format_money,
+    format_qty,
+    format_qty_value,
+)
+from odoo.addons.order_bridge.utils.telegram_order_message import (
+    format_order_created_message,
+)
 
 
 @tagged('post_install', '-at_install')
@@ -22,6 +31,15 @@ class TestOrderBridgeTelegramOrderNotification(TransactionCase):
     def test_escape_markdown(self):
         self.assertEqual(escape_markdown('plain'), 'plain')
         self.assertEqual(escape_markdown('a*b_c`d[e'), r'a\*b\_c\`d\[e')
+
+    def test_format_qty_keeps_fractional_weights(self):
+        order = self.env['sale.order'].new({})
+        self.assertEqual(format_qty_value(self.env, 2), format_qty_value(self.env, 2.0))
+        self.assertEqual(format_qty_value(self.env, 2), '2')
+        qty = format_qty_value(self.env, 6.8)
+        self.assertNotEqual(qty, formatLang(self.env, 6.8, digits=0, grouping=False))
+        self.assertNotIn(qty, ('7',))
+        self.assertEqual(format_qty(order, 6.8), escape_markdown(qty))
 
     def _create_order_with_snapshot(self, **order_vals):
         partner = self.env['res.partner'].create({
@@ -83,6 +101,37 @@ class TestOrderBridgeTelegramOrderNotification(TransactionCase):
         self.assertIn('*Total:*', text)
         self.assertNotIn('*Cupón de descuento:*', text)
         self.assertNotIn('💳 *PAGO DIGITAL*', text)
+
+    @patch('odoo.addons.order_bridge.listeners.order_created_listener.send_message')
+    def test_format_order_created_message_keeps_fractional_qty(self, _mock_send):
+        product = self.env['product.product'].create({
+            'name': 'Arroz a granel',
+            'sale_ok': True,
+            'list_price': 6.8,
+            'taxes_id': [Command.clear()],
+        })
+        order = self._create_order_with_snapshot(order_line=[
+            Command.create({
+                'product_id': product.id,
+                'product_uom_qty': 6.8,
+                'price_unit': 6.8,
+            }),
+        ])
+        text = format_order_created_message(order)
+        qty = format_qty(order, 6.8)
+        price_unit = format_money(order, order.order_line.price_unit)
+        subtotal = format_money(order, order.order_line.price_subtotal)
+        total = format_money(order, order.amount_total)
+
+        self.assertEqual(order.order_line.product_uom_qty, 6.8)
+        self.assertIn(f'Arroz a granel: {qty} x {price_unit} = {subtotal}', text)
+        self.assertNotIn('Arroz a granel: 7 x ', text)
+        self.assertIn(f'*Total:* {total}', text)
+        if order.currency_id.decimal_places:
+            self.assertNotEqual(
+                price_unit,
+                formatLang(self.env, order.order_line.price_unit, digits=0, grouping=False),
+            )
 
     @patch('odoo.addons.order_bridge.listeners.order_created_listener.send_message')
     def test_format_order_created_message_with_digital_payment(self, _mock_send):

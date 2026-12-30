@@ -10,6 +10,9 @@ from odoo.modules.registry import Registry
 from odoo.tools.float_utils import float_compare
 from odoo.tools.misc import formatLang
 
+from odoo.addons.order_bridge.listeners.order_created_listener import order_bridge_order_created
+from odoo.addons.order_bridge.listeners.store_state_listener import order_bridge_store_state_changed
+from odoo.addons.order_bridge.listeners.store_state_push_listener import order_bridge_store_state_push
 from odoo.addons.order_bridge.utils import order_stock
 from odoo.addons.order_bridge.utils.constant import (
     API_LANG,
@@ -27,9 +30,7 @@ from odoo.addons.order_bridge.utils.order_contact import (
     delivery_address_text,
     order_phone,
 )
-from odoo.addons.order_bridge.listeners.order_created_listener import order_bridge_order_created
-from odoo.addons.order_bridge.listeners.store_state_listener import order_bridge_store_state_changed
-from odoo.addons.order_bridge.listeners.store_state_push_listener import order_bridge_store_state_push
+from odoo.addons.order_bridge.utils.telegram_client import format_qty_value
 
 _logger = logging.getLogger(__name__)
 
@@ -674,7 +675,7 @@ class SaleOrder(models.Model):
         if product_lines:
             for line in product_lines:
                 product = line.product_id.with_context(display_default_code=False)
-                qty = formatLang(self.env, line.product_uom_qty, digits=0, grouping=False)
+                qty = format_qty_value(self.env, line.product_uom_qty)
                 subtotal = formatLang(self.env, line.price_subtotal, currency_obj=self.currency_id)
                 lines.append(f'👉 {product.display_name} x {qty} = {subtotal}')
         else:
