@@ -3,6 +3,13 @@
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
+from odoo.addons.order_bridge.utils.margin import (
+    MARGIN_HELP,
+    MARKUP_HELP,
+    gross_margin_percent,
+    markup_percent,
+)
+
 
 class CompetitorWatchEquivalence(models.Model):
     _name = 'competitor_watch.equivalence'
@@ -78,34 +85,98 @@ class CompetitorWatchEquivalence(models.Model):
         copy=False,
     )
     margin_percent = fields.Float(
-        string='Margen actual',
+        string='Margen bruto',
         digits=(16, 4),
         readonly=True,
         copy=False,
+        help=MARGIN_HELP,
     )
     margin_percent_defined = fields.Boolean(
-        string='Margen actual definido',
+        string='Margen bruto definido',
         readonly=True,
         copy=False,
         default=False,
     )
     competitor_margin_percent = fields.Float(
-        string='Margen al precio competidor',
+        string='Margen bruto al precio competidor',
         digits=(16, 4),
         readonly=True,
         copy=False,
+        help=MARGIN_HELP,
     )
     competitor_margin_defined = fields.Boolean(
-        string='Margen competidor definido',
+        string='Margen bruto competidor definido',
         readonly=True,
         copy=False,
         default=False,
+    )
+    markup_percent = fields.Float(
+        string='Recargo sobre el costo',
+        digits=(16, 4),
+        compute='_compute_markup_percent',
+        store=True,
+        readonly=True,
+        copy=False,
+        help=MARKUP_HELP,
+    )
+    markup_percent_defined = fields.Boolean(
+        string='Recargo sobre el costo definido',
+        compute='_compute_markup_percent',
+        store=True,
+        readonly=True,
+        copy=False,
+    )
+    competitor_markup_percent = fields.Float(
+        string='Recargo sobre el costo al precio competidor',
+        digits=(16, 4),
+        compute='_compute_markup_percent',
+        store=True,
+        readonly=True,
+        copy=False,
+        help=MARKUP_HELP,
+    )
+    competitor_markup_defined = fields.Boolean(
+        string='Recargo competidor definido',
+        compute='_compute_markup_percent',
+        store=True,
+        readonly=True,
+        copy=False,
     )
 
     _equivalence_offer_uniq = models.Constraint(
         'unique(offer_id)',
         'Cada oferta solo puede tener una equivalencia.',
     )
+
+    @api.depends(
+        'state',
+        'own_price',
+        'own_cost',
+        'own_currency',
+        'offer_id.price',
+        'offer_id.currency',
+    )
+    def _compute_markup_percent(self):
+        """Markup uses frozen price, cost and competitor price so history stays visible."""
+        for eq in self:
+            eq.markup_percent = 0.0
+            eq.markup_percent_defined = False
+            eq.competitor_markup_percent = 0.0
+            eq.competitor_markup_defined = False
+            if eq.state != 'confirmed' or eq.own_cost <= 0:
+                continue
+            eq.markup_percent = markup_percent(
+                eq.own_price - eq.own_cost, eq.own_cost,
+            )
+            eq.markup_percent_defined = True
+            offer_currency = (eq.offer_id.currency or '').strip().upper()
+            own_currency = (eq.own_currency or '').strip().upper()
+            same_currency = bool(own_currency and offer_currency == own_currency)
+            if same_currency:
+                eq.competitor_markup_percent = markup_percent(
+                    eq.offer_id.price - eq.own_cost, eq.own_cost,
+                )
+                eq.competitor_markup_defined = True
 
     @api.model
     def _cleared_comparison_vals(self):
@@ -136,12 +207,16 @@ class CompetitorWatchEquivalence(models.Model):
             'competitor_margin_defined': False,
         }
         if own_cost > 0 and own_price > 0:
-            vals['margin_percent'] = (own_price - own_cost) / own_price
+            vals['margin_percent'] = gross_margin_percent(
+                own_price - own_cost, own_price,
+            )
             vals['margin_percent_defined'] = True
         offer_currency = (offer.currency or '').strip().upper()
         same_currency = bool(own_currency and offer_currency == own_currency)
         if same_currency and own_cost > 0 and offer.price > 0:
-            vals['competitor_margin_percent'] = (offer.price - own_cost) / offer.price
+            vals['competitor_margin_percent'] = gross_margin_percent(
+                offer.price - own_cost, offer.price,
+            )
             vals['competitor_margin_defined'] = True
         return vals
 

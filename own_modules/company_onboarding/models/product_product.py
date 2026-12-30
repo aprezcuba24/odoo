@@ -10,6 +10,6 @@ class ProductProduct(models.Model):
         if field_name in ('image_128', 'image_256', 'image_512'):
             self.ensure_one()
             tmpl = self.sudo().product_tmpl_id
-            if tmpl.company_id != self.env.company:
+            if tmpl.company_id and tmpl.company_id != self.env.company:
                 return False
         return super()._can_return_content(field_name, access_token)

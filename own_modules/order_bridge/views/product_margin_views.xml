@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="product_template_form_margin_metrics" model="ir.ui.view">
+        <field name="name">product.template.form.margin.metrics</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='standard_price_uom']" position="after">
+                <field name="margin_percent_defined" invisible="1"/>
+                <field name="markup_percent_defined" invisible="1"/>
+                <field name="margin_percent"
+                    widget="percentage"
+                    groups="base.group_user"
+                    invisible="type == 'combo' or not margin_percent_defined"/>
+                <field name="markup_percent"
+                    widget="percentage"
+                    groups="base.group_user"
+                    invisible="type == 'combo' or not markup_percent_defined"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="product_product_variant_easy_form_margin_metrics" model="ir.ui.view">
+        <field name="name">product.product.view.form.easy.margin.metrics</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="product.product_variant_easy_edit_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='pricing']//div[field[@name='standard_price']]" position="after">
+                <field name="margin_percent_defined" invisible="1"/>
+                <field name="markup_percent_defined" invisible="1"/>
+                <field name="margin_percent"
+                    widget="percentage"
+                    groups="base.group_user"
+                    invisible="type == 'combo' or not margin_percent_defined"/>
+                <field name="markup_percent"
+                    widget="percentage"
+                    groups="base.group_user"
+                    invisible="type == 'combo' or not markup_percent_defined"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

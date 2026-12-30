@@ -2,7 +2,7 @@
 
 {
     'name': 'Tienda Apk',
-    'version': '19.0.1.17.0',
+    'version': '19.0.1.20.0',
     'category': 'Ventas/Ventas',
     'summary': 'API REST para aplicaciones externas: catálogo por marca en producto, registro de dispositivo por teléfono y validación en Tienda Apk.',
     'description': """
@@ -33,6 +33,7 @@ Los pedidos creados por la API se **confirman solos**; Odoo genera las entregas 
     'depends': [
         'sale',
         'sale_management',
+        'sale_margin',
         'sale_stock',
         'point_of_sale',
         'product',
@@ -61,7 +62,10 @@ Los pedidos creados por la API se **confirman solos**; Odoo genera las entregas 
         'views/res_partner_views.xml',
         'views/res_partner_search_order_bridge.xml',
         'views/product_template_views.xml',
+        'views/product_margin_views.xml',
         'views/sale_order_views.xml',
+        'views/sale_order_margin_views.xml',
+        'views/pos_order_margin_views.xml',
         'views/fcm_send_wizard_views.xml',
         'views/assign_messenger_wizard_views.xml',
         'views/order_bridge_menu.xml',

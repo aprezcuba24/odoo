@@ -11,12 +11,21 @@ class CompanyOnboardingCompanyMixin(models.AbstractModel):
         'res.company',
         string='Company',
         index=True,
-        default=lambda self: self.env.company,
+        default=lambda self: self._default_company_id(),
     )
+
+    @api.model
+    def _default_company_id(self):
+        if self.env.context.get('install_mode'):
+            return False
+        return self.env.company
 
     @api.model_create_multi
     def create(self, vals_list):
-        for vals in vals_list:
-            if not vals.get('company_id'):
-                vals['company_id'] = self.env.company.id
+        # Module XML (install_mode) keeps Odoo shared records without company,
+        # e.g. Tips, Gift Card and system categories used by every tenant.
+        if not self.env.context.get('install_mode'):
+            for vals in vals_list:
+                if not vals.get('company_id'):
+                    vals['company_id'] = self.env.company.id
         return super().create(vals_list)

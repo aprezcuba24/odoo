@@ -9,6 +9,8 @@
                 <field name="sale_amount" sum="Total ventas"/>
                 <field name="product_cost_amount" sum="Total costo de productos"/>
                 <field name="gross_profit_amount" sum="Total ganancia"/>
+                <field name="margin_pct"/>
+                <field name="markup_pct"/>
                 <field name="company_id" groups="base.group_multi_company" optional="show"/>
                 <field name="currency_id" column_invisible="True"/>
             </list>
@@ -55,7 +57,9 @@
                                 <field name="date"/>
                                 <field name="sale_amount" sum="Total ventas"/>
                                 <field name="product_cost_amount" sum="Total costo de productos"/>
-<field name="gross_profit_amount" sum="Total ganancia"/>
+                                <field name="gross_profit_amount" sum="Total ganancia"/>
+                                <field name="margin_pct"/>
+                                <field name="markup_pct"/>
                                 <field name="currency_id" column_invisible="True"/>
                             </list>
                         </field>
@@ -72,6 +76,8 @@
                                 <field name="cost_per_sale_pct"/>
                                 <field name="total_cost_index_pct"/>
                                 <field name="profit_pct"/>
+                                <field name="margin_pct"/>
+                                <field name="markup_pct"/>
                                 <field name="profit_amount"/>
                             </group>
                         </group>

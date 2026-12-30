@@ -2,7 +2,7 @@
 
 {
     'name': 'Inteligencia de Negocio',
-    'version': '19.0.1.2.0',
+    'version': '19.0.1.5.0',
     'category': 'Ventas/Informes',
     'summary': 'Reportes de inteligencia de negocio.',
     'description': """
@@ -13,7 +13,7 @@ Reportes analíticos sobre ventas confirmadas (incl. TPV), gastos y rentabilidad
 Incluye catálogo de insumos, registro de consumos y salud del negocio
 (valor de inventario y crecimiento por cuartiles).
     """,
-    'depends': ['sale', 'sale_margin', 'sale_stock', 'point_of_sale'],
+    'depends': ['sale', 'sale_stock', 'point_of_sale', 'order_bridge'],
     'data': [
         'security/bi_analytics_security.xml',
         'security/ir.model.access.csv',

@@ -1,11 +1,16 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
+import re
+
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.fields import Domain
 from odoo.tools.float_utils import float_compare
 
 from odoo.addons.order_bridge.utils.phone_match import phone_match_key
+
+# Same formatting characters the POS strips before treating a query as a phone.
+_PHONE_QUERY_STRIP_RE = re.compile(r'[+\s()\-./]')
 
 
 class ResPartner(models.Model):
@@ -191,6 +196,25 @@ class ResPartner(models.Model):
         if operator in Domain.NEGATIVE_OPERATORS:
             return Domain.AND([domain, Domain('order_bridge_phone_key', '!=', key)])
         return Domain.OR([domain, Domain('order_bridge_phone_key', '=', key)])
+
+    @api.model
+    def _order_bridge_query_looks_like_phone(self, value):
+        """True when ``value`` is digits after stripping phone punctuation."""
+        if not isinstance(value, str):
+            return False
+        stripped = _PHONE_QUERY_STRIP_RE.sub('', value.strip())
+        min_len = getattr(self, '_phone_search_min_length', 3) or 0
+        return stripped.isdigit() and len(stripped) >= min_len
+
+    @api.model
+    def _search_display_name(self, operator, value):
+        """Include phone matches in Many2one / name_search when the query looks like a number."""
+        domain = super()._search_display_name(operator, value)
+        if operator in Domain.NEGATIVE_OPERATORS:
+            return domain
+        if not self._order_bridge_query_looks_like_phone(value):
+            return domain
+        return Domain.OR([domain, self._search_phone_mobile_search(operator, value)])
 
     @api.depends(
         'order_bridge_partner_address_ids.municipality_id',

@@ -72,22 +72,42 @@ class CompetitorWatchOffer(models.Model):
     )
     margin_percent = fields.Float(
         related='equivalence_id.margin_percent',
-        string='Margen actual',
+        string='Margen bruto',
         readonly=True,
     )
     margin_percent_defined = fields.Boolean(
         related='equivalence_id.margin_percent_defined',
-        string='Margen actual definido',
+        string='Margen bruto definido',
         readonly=True,
     )
     competitor_margin_percent = fields.Float(
         related='equivalence_id.competitor_margin_percent',
-        string='Margen al precio competidor',
+        string='Margen bruto al precio competidor',
         readonly=True,
     )
     competitor_margin_defined = fields.Boolean(
         related='equivalence_id.competitor_margin_defined',
-        string='Margen competidor definido',
+        string='Margen bruto competidor definido',
+        readonly=True,
+    )
+    markup_percent = fields.Float(
+        related='equivalence_id.markup_percent',
+        string='Recargo sobre el costo',
+        readonly=True,
+    )
+    markup_percent_defined = fields.Boolean(
+        related='equivalence_id.markup_percent_defined',
+        string='Recargo sobre el costo definido',
+        readonly=True,
+    )
+    competitor_markup_percent = fields.Float(
+        related='equivalence_id.competitor_markup_percent',
+        string='Recargo sobre el costo al precio competidor',
+        readonly=True,
+    )
+    competitor_markup_defined = fields.Boolean(
+        related='equivalence_id.competitor_markup_defined',
+        string='Recargo competidor definido',
         readonly=True,
     )
 

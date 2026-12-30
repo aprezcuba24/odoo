@@ -2,6 +2,9 @@
 
 from odoo.fields import Command
 from odoo.tests.common import TransactionCase, tagged
+from odoo.tools.misc import formatLang
+
+from odoo.addons.order_bridge.utils.telegram_client import format_qty_value
 
 
 @tagged('post_install', '-at_install')
@@ -72,3 +75,51 @@ class TestMerchantOrderMarkdown(TransactionCase):
         text = order._order_bridge_markdown_summary()
         self.assertNotIn('*Mensajería:*', text)
         self.assertIn('*Monto total:*', text)
+
+    def test_markdown_keeps_fractional_qty_and_price_decimals(self):
+        product = self.env['product.product'].create({
+            'name': 'Queso a granel',
+            'type': 'service',
+            'list_price': 6.8,
+            'taxes_id': [Command.clear()],
+            'merchant_id': self.merchant.id,
+        })
+        order = self.env['sale.order'].with_context(
+            merchant_store_freeze_messaging_fee=True,
+        ).create({
+            'partner_id': self.partner.id,
+            'merchant_id': self.merchant.id,
+            'company_id': self.company.id,
+            'order_line': [
+                Command.create({
+                    'product_id': product.id,
+                    'product_uom_qty': 6.8,
+                    'price_unit': 6.8,
+                }),
+            ],
+        })
+        text = order._order_bridge_markdown_summary()
+        qty = format_qty_value(self.env, 6.8)
+        subtotal = formatLang(self.env, order.order_line.price_subtotal, currency_obj=order.currency_id)
+        total = formatLang(
+            self.env,
+            order.amount_total_with_messaging or 0.0,
+            currency_obj=order.currency_id,
+        )
+        unit_as_int = formatLang(self.env, 6.8, digits=0, grouping=False)
+
+        self.assertEqual(order.order_line.product_uom_qty, 6.8)
+        self.assertIn(f'Queso a granel x {qty} =', text)
+        self.assertNotIn('Queso a granel x 7 =', text)
+        self.assertNotEqual(qty, unit_as_int)
+        self.assertIn(subtotal, text)
+        self.assertIn(f'*Monto total:* {total}', text)
+        if order.currency_id.decimal_places:
+            self.assertNotEqual(
+                subtotal,
+                formatLang(self.env, order.order_line.price_subtotal, digits=0, grouping=False),
+            )
+            self.assertNotEqual(
+                total,
+                formatLang(self.env, order.amount_total_with_messaging or 0.0, digits=0, grouping=False),
+            )

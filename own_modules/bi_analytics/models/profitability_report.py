@@ -2,8 +2,15 @@
 
 import pytz
 
-from odoo import fields, models
+from odoo import api, fields, models
 from odoo.tools.sql import SQL
+
+from odoo.addons.order_bridge.utils.margin import (
+    MARGIN_HELP,
+    MARKUP_HELP,
+    gross_margin_percent,
+    markup_percent,
+)
 
 
 class BiProfitabilityReport(models.Model):
@@ -22,6 +29,30 @@ class BiProfitabilityReport(models.Model):
     other_cost_amount = fields.Monetary(string='Otros gastos', readonly=True)
     total_cost_amount = fields.Monetary(string='Gasto total', readonly=True)
     profit_amount = fields.Monetary(string='Utilidad', readonly=True)
+    margin_pct = fields.Float(
+        string='Margen bruto (%)',
+        compute='_compute_margin_metrics',
+        digits=(16, 2),
+        aggregator='avg',
+        help=MARGIN_HELP,
+    )
+    markup_pct = fields.Float(
+        string='Recargo sobre el costo (%)',
+        compute='_compute_margin_metrics',
+        digits=(16, 2),
+        aggregator='avg',
+        help=MARKUP_HELP,
+    )
+
+    @api.depends('gross_profit_amount', 'sale_amount', 'product_cost_amount')
+    def _compute_margin_metrics(self):
+        for rec in self:
+            rec.margin_pct = gross_margin_percent(
+                rec.gross_profit_amount, rec.sale_amount, scale=100.0,
+            )
+            rec.markup_pct = markup_percent(
+                rec.gross_profit_amount, rec.product_cost_amount, scale=100.0,
+            )
 
     _depends = {
         'sale.order': ['state', 'company_id', 'date_order'],

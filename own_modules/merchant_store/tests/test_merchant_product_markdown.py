@@ -2,6 +2,7 @@
 
 from odoo.exceptions import UserError
 from odoo.tests.common import TransactionCase, tagged
+from odoo.tools.misc import formatLang
 
 
 @tagged('post_install', '-at_install')
@@ -75,3 +76,18 @@ class TestMerchantProductMarkdown(TransactionCase):
     def test_copy_action_raises_when_no_merchant_products(self):
         with self.assertRaises(UserError):
             self.prod_non_merchant.action_merchant_store_copy_products_markdown()
+
+    def test_markdown_keeps_price_decimals(self):
+        product = self.env['product.template'].create({
+            'name': 'Queso a granel',
+            'list_price': 6.8,
+            'merchant_id': self.merchant_pizza.id,
+        })
+        text = product._merchant_store_products_markdown()
+        currency = product.price_currency_id or product.currency_id
+        price = formatLang(self.env, product.list_price, currency_obj=currency)
+        rounded = formatLang(self.env, product.list_price, digits=0, grouping=False)
+
+        self.assertIn(f'👉 Queso a granel  💰 {price}', text)
+        self.assertNotEqual(price, rounded)
+        self.assertNotIn(f'👉 Queso a granel  💰 {rounded}', text)

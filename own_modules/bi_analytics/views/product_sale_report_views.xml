@@ -13,6 +13,8 @@
                 <field name="sale_amount" sum="Importe total de venta"/>
                 <field name="cost_amount" sum="Importe total de costo"/>
                 <field name="profit_amount" sum="Importe total de ganancia"/>
+                <field name="margin_pct"/>
+                <field name="markup_pct"/>
                 <field name="date_order" optional="hide"/>
                 <field name="company_id" groups="base.group_multi_company" optional="show"/>
                 <field name="currency_id" column_invisible="True"/>

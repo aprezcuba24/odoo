@@ -126,3 +126,20 @@ class TestPhoneMatch(TransactionCase):
             ('id', '=', partner.id),
         ])
         self.assertIn(partner, found_intl)
+
+    def test_partner_name_search_by_phone_variants(self):
+        national = self._free_cuban_national()
+        e164 = f'+53{national}'
+        partner = self.env['res.partner'].create({
+            'name': 'Cliente CU',
+            'phone': e164,
+        })
+        Partner = self.env['res.partner']
+        for query in (e164, national, f'53{national}', f'+53 {national[:4]} {national[4:]}'):
+            found_ids = [pid for pid, _name in Partner.name_search(query)]
+            self.assertIn(partner.id, found_ids, query)
+
+        found_by_name = [pid for pid, _name in Partner.name_search('Cliente')]
+        self.assertIn(partner.id, found_by_name)
+
+        Partner.name_search('ab')
