@@ -12,6 +12,13 @@ from odoo import _, api, fields, models
 from odoo.fields import Command
 from odoo.tools.float_utils import float_is_zero
 
+from odoo.addons.order_bridge.utils.margin import (
+    MARGIN_HELP,
+    MARKUP_HELP,
+    gross_margin_percent,
+    markup_percent,
+)
+
 
 class BiBusinessHealth(models.TransientModel):
     _name = 'bi.business.health'
@@ -56,8 +63,30 @@ class BiBusinessHealth(models.TransientModel):
     profit_amount = fields.Monetary(string='Ganancia bruta', readonly=True)
     profit_amount_prev = fields.Monetary(string='Ganancia bruta anterior', readonly=True)
     profit_growth_pct = fields.Float(string='Crecimiento de ganancia (%)', readonly=True, digits=(16, 2))
-    margin_pct = fields.Float(string='Margen bruto (%)', readonly=True, digits=(16, 2))
-    margin_pct_prev = fields.Float(string='Margen bruto anterior (%)', readonly=True, digits=(16, 2))
+    margin_pct = fields.Float(
+        string='Margen bruto (%)',
+        readonly=True,
+        digits=(16, 2),
+        help=MARGIN_HELP,
+    )
+    margin_pct_prev = fields.Float(
+        string='Margen bruto anterior (%)',
+        readonly=True,
+        digits=(16, 2),
+        help=MARGIN_HELP,
+    )
+    markup_pct = fields.Float(
+        string='Recargo sobre el costo (%)',
+        readonly=True,
+        digits=(16, 2),
+        help=MARKUP_HELP,
+    )
+    markup_pct_prev = fields.Float(
+        string='Recargo sobre el costo anterior (%)',
+        readonly=True,
+        digits=(16, 2),
+        help=MARKUP_HELP,
+    )
 
     # Inventory snapshot
     product_inventory_value = fields.Monetary(string='Valor inventario productos', readonly=True)
@@ -235,6 +264,8 @@ class BiBusinessHealth(models.TransientModel):
         self.profit_growth_pct = 0.0
         self.margin_pct = 0.0
         self.margin_pct_prev = 0.0
+        self.markup_pct = 0.0
+        self.markup_pct_prev = 0.0
         self.product_inventory_value = 0.0
         self.supply_inventory_value = 0.0
         self.net_inventory_value = 0.0
@@ -303,15 +334,25 @@ class BiBusinessHealth(models.TransientModel):
                 if previous_totals['order_count']
                 else 0.0
             )
-            margin_pct = (
-                current_totals['profit_amount'] / current_totals['sale_amount'] * 100.0
-                if current_totals['sale_amount']
-                else 0.0
+            margin_pct = gross_margin_percent(
+                current_totals['profit_amount'],
+                current_totals['sale_amount'],
+                scale=100.0,
             )
-            margin_pct_prev = (
-                previous_totals['profit_amount'] / previous_totals['sale_amount'] * 100.0
-                if previous_totals['sale_amount']
-                else 0.0
+            margin_pct_prev = gross_margin_percent(
+                previous_totals['profit_amount'],
+                previous_totals['sale_amount'],
+                scale=100.0,
+            )
+            markup_pct = markup_percent(
+                current_totals['profit_amount'],
+                current_totals['cost_amount'],
+                scale=100.0,
+            )
+            markup_pct_prev = markup_percent(
+                previous_totals['profit_amount'],
+                previous_totals['cost_amount'],
+                scale=100.0,
             )
 
             origin_commands = health._origin_commands(
@@ -353,6 +394,8 @@ class BiBusinessHealth(models.TransientModel):
             )
             health.margin_pct = margin_pct
             health.margin_pct_prev = margin_pct_prev
+            health.markup_pct = markup_pct
+            health.markup_pct_prev = markup_pct_prev
             health.product_inventory_value = inventory['product_inventory_value']
             health.supply_inventory_value = inventory['supply_inventory_value']
             health.net_inventory_value = inventory['net_inventory_value']
@@ -592,10 +635,15 @@ class BiBusinessHealth(models.TransientModel):
 
         for bucket in stats.values():
             bucket['profit_amount'] = bucket['sale_amount'] - bucket['cost_amount']
-            bucket['margin_pct'] = (
-                bucket['profit_amount'] / bucket['sale_amount'] * 100.0
-                if bucket['sale_amount']
-                else 0.0
+            bucket['margin_pct'] = gross_margin_percent(
+                bucket['profit_amount'],
+                bucket['sale_amount'],
+                scale=100.0,
+            )
+            bucket['markup_pct'] = markup_percent(
+                bucket['profit_amount'],
+                bucket['cost_amount'],
+                scale=100.0,
             )
             if bucket['sale_amount_prev'] > 0 and bucket['sale_amount'] > 0:
                 bucket['group_kind'] = 'comparable'
@@ -701,6 +749,7 @@ class BiBusinessHealth(models.TransientModel):
                 'qty_sold': stats['qty_sold'],
                 'profit_amount': stats['profit_amount'],
                 'margin_pct': stats['margin_pct'],
+                'markup_pct': stats['markup_pct'],
                 'low_margin': stats['group'] == 'q4' and stats['margin_pct'] < 10.0,
             })
 
@@ -934,5 +983,16 @@ class BiBusinessHealthProductLine(models.TransientModel):
     growth_pct = fields.Float(string='Crecimiento (%)', readonly=True, digits=(16, 2))
     qty_sold = fields.Float(string='Unidades', readonly=True, digits='Product Unit')
     profit_amount = fields.Monetary(string='Ganancia', readonly=True)
-    margin_pct = fields.Float(string='Margen (%)', readonly=True, digits=(16, 2))
+    margin_pct = fields.Float(
+        string='Margen bruto (%)',
+        readonly=True,
+        digits=(16, 2),
+        help=MARGIN_HELP,
+    )
+    markup_pct = fields.Float(
+        string='Recargo sobre el costo (%)',
+        readonly=True,
+        digits=(16, 2),
+        help=MARKUP_HELP,
+    )
     low_margin = fields.Boolean(string='Margen bajo', readonly=True)

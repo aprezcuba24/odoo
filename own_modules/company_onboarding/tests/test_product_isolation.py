@@ -2,7 +2,10 @@
 
 from odoo.tests.common import TransactionCase, tagged
 
-from odoo.addons.company_onboarding.wizards.company_onboarding_wizard import TENANT_GROUP_XMLIDS
+from odoo.addons.company_onboarding.hooks import backfill_product_company_ids
+from odoo.addons.company_onboarding.wizards.company_onboarding_wizard import (
+    TENANT_GROUP_XMLIDS,
+)
 
 
 @tagged('post_install', '-at_install')
@@ -144,3 +147,112 @@ class TestProductCompanyIsolation(TransactionCase):
         goods = self.env.ref('product.product_category_goods', raise_if_not_found=False)
         if goods and not goods.company_id:
             self.assertTrue(categs_b.search([('id', '=', goods.id)]))
+
+    def test_shared_product_hidden_until_company_backfill(self):
+        product = self.env['product.template'].sudo().create({
+            'name': 'Producto sin compañía',
+            'company_id': self.company_a.id,
+            'sale_ok': True,
+            'list_price': 10.0,
+        })
+        product.write({'company_id': False})
+        variant = product.product_variant_id
+        templates_a = self._templates_as(self.user_a, self.company_a)
+        templates_b = self._templates_as(self.user_b, self.company_b)
+        self.assertTrue(templates_a.search([('id', '=', product.id)]))
+        self.assertTrue(templates_b.search([('id', '=', product.id)]))
+        self.assertEqual(
+            variant.with_user(self.user_a).with_company(self.company_a).type,
+            product.type,
+        )
+
+        partner = self.env['res.partner'].sudo().create({
+            'name': 'Cliente backfill producto',
+            'company_id': self.company_a.id,
+        })
+        order = self.env['sale.order'].sudo().with_company(self.company_a).create({
+            'partner_id': partner.id,
+            'company_id': self.company_a.id,
+            'order_line': [(0, 0, {
+                'product_id': variant.id,
+                'product_uom_qty': 1,
+            })],
+        })
+        backfill_product_company_ids(self.env)
+        product.invalidate_recordset(['company_id'])
+        self.assertEqual(product.company_id, self.company_a)
+        self.assertTrue(templates_a.search([('id', '=', product.id)]))
+        order.with_user(self.user_a).with_company(self.company_a).invalidate_recordset(
+            ['expected_date'],
+        )
+        order.with_user(self.user_a).with_company(self.company_a).mapped('expected_date')
+        self.assertFalse(templates_b.search([('id', '=', product.id)]))
+
+    def test_system_tip_product_stays_shared_across_tenants(self):
+        tip = self.env.ref('point_of_sale.product_product_tip', raise_if_not_found=False)
+        if not tip:
+            self.skipTest('point_of_sale tip product is missing')
+        tip_tmpl = tip.product_tmpl_id
+        tip_tmpl.sudo().write({'company_id': self.main_company.id})
+        backfill_product_company_ids(self.env)
+        tip_tmpl.invalidate_recordset(['company_id'])
+        self.assertFalse(tip_tmpl.company_id)
+        self.assertTrue(
+            self._templates_as(self.user_a, self.company_a).search([('id', '=', tip_tmpl.id)]),
+        )
+        self.assertTrue(
+            self._templates_as(self.user_b, self.company_b).search([('id', '=', tip_tmpl.id)]),
+        )
+        self.assertEqual(
+            tip.with_user(self.user_a).with_company(self.company_a).type,
+            tip_tmpl.type,
+        )
+
+    def test_product_sold_by_two_companies_is_not_assigned_to_one(self):
+        product = self.env['product.template'].sudo().create({
+            'name': 'Producto usado en dos tiendas',
+            'company_id': self.company_a.id,
+            'sale_ok': True,
+            'list_price': 8.0,
+        })
+        product.write({'company_id': False})
+        variant = product.product_variant_id
+        partner_a = self.env['res.partner'].sudo().create({
+            'name': 'Cliente A multi',
+            'company_id': self.company_a.id,
+        })
+        partner_b = self.env['res.partner'].sudo().create({
+            'name': 'Cliente B multi',
+            'company_id': self.company_b.id,
+        })
+        self.env['sale.order'].sudo().with_company(self.company_a).create({
+            'partner_id': partner_a.id,
+            'company_id': self.company_a.id,
+            'order_line': [(0, 0, {'product_id': variant.id, 'product_uom_qty': 1})],
+        })
+        self.env['sale.order'].sudo().with_company(self.company_b).create({
+            'partner_id': partner_b.id,
+            'company_id': self.company_b.id,
+            'order_line': [(0, 0, {'product_id': variant.id, 'product_uom_qty': 1})],
+        })
+        backfill_product_company_ids(self.env)
+        product.invalidate_recordset(['company_id'])
+        self.assertFalse(product.company_id)
+        self.assertTrue(
+            self._templates_as(self.user_a, self.company_a).search([('id', '=', product.id)]),
+        )
+        self.assertTrue(
+            self._templates_as(self.user_b, self.company_b).search([('id', '=', product.id)]),
+        )
+
+    def test_install_mode_keeps_empty_company_tenant_create_sets_company(self):
+        xml_product = self.env['product.template'].sudo().with_context(
+            install_mode=True,
+        ).create({
+            'name': 'Producto XML compartido',
+        })
+        self.assertFalse(xml_product.company_id)
+        tenant_product = self._templates_as(self.user_a, self.company_a).create({
+            'name': 'Producto creado por tenant',
+        })
+        self.assertEqual(tenant_product.company_id, self.company_a)

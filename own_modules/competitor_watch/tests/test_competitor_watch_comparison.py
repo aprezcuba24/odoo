@@ -104,8 +104,12 @@ class TestCompetitorWatchComparison(TransactionCase):
         self.assertEqual(eq.own_currency, 'CUP')
         self.assertTrue(eq.margin_percent_defined)
         self.assertAlmostEqual(eq.margin_percent, (2.0 - 0.8) / 2.0, places=4)
+        self.assertTrue(eq.markup_percent_defined)
+        self.assertAlmostEqual(eq.markup_percent, (2.0 - 0.8) / 0.8, places=4)
         self.assertTrue(eq.competitor_margin_defined)
         self.assertAlmostEqual(eq.competitor_margin_percent, (1.50 - 0.8) / 1.50, places=4)
+        self.assertTrue(eq.competitor_markup_defined)
+        self.assertAlmostEqual(eq.competitor_markup_percent, (1.50 - 0.8) / 0.8, places=4)
 
         product.write({'list_price': 9.0, 'standard_price': 4.0})
         product.invalidate_recordset()
@@ -113,7 +117,9 @@ class TestCompetitorWatchComparison(TransactionCase):
         self.assertAlmostEqual(eq.own_price, 2.0)
         self.assertAlmostEqual(eq.own_cost, 0.8)
         self.assertAlmostEqual(eq.margin_percent, (2.0 - 0.8) / 2.0, places=4)
+        self.assertAlmostEqual(eq.markup_percent, (2.0 - 0.8) / 0.8, places=4)
         self.assertAlmostEqual(eq.competitor_margin_percent, (1.50 - 0.8) / 1.50, places=4)
+        self.assertAlmostEqual(eq.competitor_markup_percent, (1.50 - 0.8) / 0.8, places=4)
 
     def test_second_run_freezes_new_numbers_leaves_first(self):
         product = self._create_arroz(list_price=2.0, standard_price=0.8)
@@ -124,7 +130,9 @@ class TestCompetitorWatchComparison(TransactionCase):
         frozen_price = eq1.own_price
         frozen_cost = eq1.own_cost
         frozen_margin = eq1.margin_percent
+        frozen_markup = eq1.markup_percent
         frozen_comp_margin = eq1.competitor_margin_percent
+        frozen_comp_markup = eq1.competitor_markup_percent
 
         product.write({'list_price': 3.0, 'standard_price': 1.0})
         report2 = self._launch()
@@ -136,14 +144,20 @@ class TestCompetitorWatchComparison(TransactionCase):
         self.assertAlmostEqual(eq2.own_cost, 1.0)
         self.assertTrue(eq2.margin_percent_defined)
         self.assertAlmostEqual(eq2.margin_percent, (3.0 - 1.0) / 3.0, places=4)
+        self.assertTrue(eq2.markup_percent_defined)
+        self.assertAlmostEqual(eq2.markup_percent, (3.0 - 1.0) / 1.0, places=4)
         self.assertTrue(eq2.competitor_margin_defined)
         self.assertAlmostEqual(eq2.competitor_margin_percent, (1.50 - 1.0) / 1.50, places=4)
+        self.assertTrue(eq2.competitor_markup_defined)
+        self.assertAlmostEqual(eq2.competitor_markup_percent, (1.50 - 1.0) / 1.0, places=4)
 
         eq1.invalidate_recordset()
         self.assertAlmostEqual(eq1.own_price, frozen_price)
         self.assertAlmostEqual(eq1.own_cost, frozen_cost)
         self.assertAlmostEqual(eq1.margin_percent, frozen_margin)
+        self.assertAlmostEqual(eq1.markup_percent, frozen_markup)
         self.assertAlmostEqual(eq1.competitor_margin_percent, frozen_comp_margin)
+        self.assertAlmostEqual(eq1.competitor_markup_percent, frozen_comp_markup)
 
     def test_zero_cost_does_not_define_margins(self):
         product = self._create_arroz(list_price=2.0, standard_price=0.0)
@@ -154,7 +168,9 @@ class TestCompetitorWatchComparison(TransactionCase):
         self.assertAlmostEqual(eq.own_price, 2.0)
         self.assertAlmostEqual(eq.own_cost, 0.0)
         self.assertFalse(eq.margin_percent_defined)
+        self.assertFalse(eq.markup_percent_defined)
         self.assertFalse(eq.competitor_margin_defined)
+        self.assertFalse(eq.competitor_markup_defined)
         self.assertNotAlmostEqual(eq.margin_percent, 1.0)
         self.assertNotAlmostEqual(eq.competitor_margin_percent, 1.0)
 
@@ -199,7 +215,10 @@ class TestCompetitorWatchComparison(TransactionCase):
         self.assertAlmostEqual(eq.own_cost, 0.8)
         self.assertTrue(eq.margin_percent_defined)
         self.assertAlmostEqual(eq.margin_percent, (2.0 - 0.8) / 2.0, places=4)
+        self.assertTrue(eq.markup_percent_defined)
+        self.assertAlmostEqual(eq.markup_percent, (2.0 - 0.8) / 0.8, places=4)
         self.assertFalse(eq.competitor_margin_defined)
+        self.assertFalse(eq.competitor_markup_defined)
         self.assertEqual(product.list_price, 2.0)
 
     def test_suggested_does_not_freeze(self):
@@ -210,7 +229,9 @@ class TestCompetitorWatchComparison(TransactionCase):
         eq = arroz.equivalence_id
         self.assertAlmostEqual(eq.own_price, 0.0)
         self.assertFalse(eq.margin_percent_defined)
+        self.assertFalse(eq.markup_percent_defined)
         self.assertFalse(eq.competitor_margin_defined)
+        self.assertFalse(eq.competitor_markup_defined)
 
     def test_reject_clears_comparison(self):
         self._create_arroz(list_price=2.0, standard_price=0.8)
@@ -225,7 +246,9 @@ class TestCompetitorWatchComparison(TransactionCase):
         self.assertAlmostEqual(eq.own_cost, 0.0)
         self.assertFalse(eq.own_currency)
         self.assertFalse(eq.margin_percent_defined)
+        self.assertFalse(eq.markup_percent_defined)
         self.assertFalse(eq.competitor_margin_defined)
+        self.assertFalse(eq.competitor_markup_defined)
 
     def test_change_product_clears_and_reconfirm_freezes_new(self):
         product = self._create_arroz(list_price=2.0, standard_price=0.8)
@@ -245,6 +268,7 @@ class TestCompetitorWatchComparison(TransactionCase):
         self.assertEqual(eq.state, 'suggested')
         self.assertAlmostEqual(eq.own_price, 0.0)
         self.assertFalse(eq.margin_percent_defined)
+        self.assertFalse(eq.markup_percent_defined)
 
         arroz.action_confirm_equivalence()
         self.assertEqual(eq.state, 'confirmed')
@@ -252,8 +276,12 @@ class TestCompetitorWatchComparison(TransactionCase):
         self.assertAlmostEqual(eq.own_cost, 1.5)
         self.assertTrue(eq.margin_percent_defined)
         self.assertAlmostEqual(eq.margin_percent, (4.0 - 1.5) / 4.0, places=4)
+        self.assertTrue(eq.markup_percent_defined)
+        self.assertAlmostEqual(eq.markup_percent, (4.0 - 1.5) / 1.5, places=4)
         self.assertTrue(eq.competitor_margin_defined)
         self.assertAlmostEqual(eq.competitor_margin_percent, (1.50 - 1.5) / 1.50, places=4)
+        self.assertTrue(eq.competitor_markup_defined)
+        self.assertAlmostEqual(eq.competitor_markup_percent, (1.50 - 1.5) / 1.5, places=4)
         self.assertEqual(eq.product_id, other)
         self.assertEqual(product.list_price, 2.0)
 

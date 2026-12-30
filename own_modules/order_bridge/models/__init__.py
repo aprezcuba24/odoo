@@ -19,9 +19,12 @@ from . import product_category
 from . import product_product
 from . import product_template
 from . import pos_order
+from . import pos_order_margin
+from . import product_margin
 from . import res_company
 from . import res_partner
 from . import sale_order
+from . import sale_order_margin
 from . import stock_quant
 from . import transfer
 from . import whatsapp_message

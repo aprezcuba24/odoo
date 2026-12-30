@@ -1,17 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Extra global rules (AND with Odoo's). No shared catalog: company_id must belong to the user. -->
+    <!-- Extra global rules (AND with Odoo's). Catalog rows keep a company;
+         Odoo system products (Tips, Gift Card, POS down payment) stay shared. -->
     <record id="product_template_own_company_rule" model="ir.rule">
-        <field name="name">Product template: only own company</field>
+        <field name="name">Product template: own company or shared</field>
         <field name="model_id" ref="product.model_product_template"/>
-        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
         <field name="global" eval="True"/>
     </record>
 
     <record id="product_product_own_company_rule" model="ir.rule">
-        <field name="name">Product variant: only own company</field>
+        <field name="name">Product variant: own company or shared</field>
         <field name="model_id" ref="product.model_product_product"/>
-        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
         <field name="global" eval="True"/>
     </record>
 

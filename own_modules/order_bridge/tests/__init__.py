@@ -5,6 +5,7 @@ from . import test_backfill_company
 from . import test_company_partner_isolation
 from . import test_fcm_send_wizard
 from . import test_local_dotenv
+from . import test_margin_metrics
 from . import test_messaging_guide
 from . import test_mobile_deliveries
 from . import test_mobile_modules_payments

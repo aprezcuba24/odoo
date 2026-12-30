@@ -44,6 +44,8 @@
                                 <field name="profit_growth_pct"/>
                                 <field name="margin_pct"/>
                                 <field name="margin_pct_prev"/>
+                                <field name="markup_pct"/>
+                                <field name="markup_pct_prev"/>
                                 <field name="inventory_days"/>
                                 <field name="idle_inventory_value"/>
                                 <field name="concentration_80_count"/>
@@ -149,6 +151,7 @@
                                 <field name="qty_sold" sum="Total unidades"/>
                                 <field name="profit_amount" sum="Total ganancia"/>
                                 <field name="margin_pct"/>
+                                <field name="markup_pct"/>
                                 <field name="low_margin"/>
                                 <field name="currency_id" column_invisible="True"/>
                             </list>

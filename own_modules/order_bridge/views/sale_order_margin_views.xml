@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_sale_order_form_markup" model="ir.ui.view">
+        <field name="name">sale.order.form.markup</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale_margin.sale_margin_sale_order"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='margin'][hasclass('oe_inline')]/.." position="replace">
+                <div groups="base.group_user">
+                    <field name="margin" class="oe_inline"/>
+                    <field name="amount_untaxed" invisible="1"/>
+                    <field name="markup_percent_defined" invisible="1"/>
+                    <div class="oe_inline" invisible="amount_untaxed == 0">
+                        Margen bruto
+                        (<field name="margin_percent" nolabel="1" class="oe_inline" widget="percentage"/>)
+                    </div>
+                    <div class="oe_inline" invisible="not markup_percent_defined">
+                        Recargo sobre el costo
+                        (<field name="markup_percent" nolabel="1" class="oe_inline" widget="percentage"/>)
+                    </div>
+                </div>
+            </xpath>
+            <xpath expr="//field[@name='margin_percent'][not(@nolabel)]" position="attributes">
+                <attribute name="string">Margen bruto (%)</attribute>
+            </xpath>
+            <xpath expr="//field[@name='margin_percent'][not(@nolabel)]" position="after">
+                <field name="markup_percent_defined" column_invisible="1" groups="base.group_user"/>
+                <field name="markup_percent"
+                    string="Recargo sobre el costo (%)"
+                    invisible="not markup_percent_defined"
+                    optional="hide" widget="percentage" groups="base.group_user"/>
+            </xpath>
+            <xpath expr="//field[@name='purchase_price'][not(@optional)]" position="after">
+                <field name="margin_percent" widget="percentage" groups="base.group_user"/>
+                <field name="markup_percent_defined" invisible="1" groups="base.group_user"/>
+                <field name="markup_percent" widget="percentage" groups="base.group_user"
+                    invisible="not markup_percent_defined"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_sale_order_pivot_markup" model="ir.ui.view">
+        <field name="name">sale.order.pivot.markup</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale_margin.sale_margin_sale_order_pivot"/>
+        <field name="arch" type="xml">
+            <pivot position="inside">
+                <field name="markup_percent" invisible="1"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_sale_order_graph_markup" model="ir.ui.view">
+        <field name="name">sale.order.graph.markup</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale_margin.sale_margin_sale_order_graph"/>
+        <field name="arch" type="xml">
+            <graph position="inside">
+                <field name="markup_percent" invisible="1"/>
+            </graph>
+        </field>
+    </record>
+</odoo>

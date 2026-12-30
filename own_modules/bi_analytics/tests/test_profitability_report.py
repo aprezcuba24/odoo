@@ -353,6 +353,8 @@ class TestBiProfitabilityReport(TransactionCase):
         self.assertAlmostEqual(summary.cost_per_sale_pct, 40.0)
         self.assertAlmostEqual(summary.total_cost_index_pct, 50.0)
         self.assertAlmostEqual(summary.profit_pct, 50.0)
+        self.assertAlmostEqual(summary.margin_pct, 60.0)
+        self.assertAlmostEqual(summary.markup_pct, 150.0)
         self.assertAlmostEqual(summary.profit_amount, 50.0)
         self.assertEqual(len(summary.line_ids), 1)
         self.assertAlmostEqual(summary.line_ids.sale_amount, 100.0)

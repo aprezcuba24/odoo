@@ -1,7 +1,14 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from odoo import fields, models
+from odoo import api, fields, models
 from odoo.tools.sql import SQL
+
+from odoo.addons.order_bridge.utils.margin import (
+    MARGIN_HELP,
+    MARKUP_HELP,
+    gross_margin_percent,
+    markup_percent,
+)
 
 
 class BiProductSaleReport(models.Model):
@@ -31,6 +38,30 @@ class BiProductSaleReport(models.Model):
     sale_amount = fields.Monetary(string='Importe de venta', readonly=True)
     cost_amount = fields.Monetary(string='Costo de venta', readonly=True)
     profit_amount = fields.Monetary(string='Ganancia', readonly=True)
+    margin_pct = fields.Float(
+        string='Margen bruto (%)',
+        compute='_compute_margin_metrics',
+        digits=(16, 2),
+        aggregator='avg',
+        help=MARGIN_HELP,
+    )
+    markup_pct = fields.Float(
+        string='Recargo sobre el costo (%)',
+        compute='_compute_margin_metrics',
+        digits=(16, 2),
+        aggregator='avg',
+        help=MARKUP_HELP,
+    )
+
+    @api.depends('profit_amount', 'sale_amount', 'cost_amount')
+    def _compute_margin_metrics(self):
+        for rec in self:
+            rec.margin_pct = gross_margin_percent(
+                rec.profit_amount, rec.sale_amount, scale=100.0,
+            )
+            rec.markup_pct = markup_percent(
+                rec.profit_amount, rec.cost_amount, scale=100.0,
+            )
 
     _depends = {
         'sale.order': ['state', 'company_id', 'date_order', 'name'],

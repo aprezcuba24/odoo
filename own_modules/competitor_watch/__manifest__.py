@@ -2,7 +2,7 @@
 
 {
     'name': 'Competencia',
-    'version': '19.0.1.8.0',
+    'version': '19.0.1.10.0',
     'category': 'Ventas/Ventas',
     'summary': 'Comparar precios de la competencia con el catálogo propio y el margen.',
     'description': """
@@ -15,7 +15,7 @@ con productos propios y guardar la comparación como reporte histórico.
 En bases con ``company_onboarding``, se activa por compañía en la pestaña
 Aplicaciones (apagada por defecto).
     """,
-    'depends': ['product'],
+    'depends': ['product', 'order_bridge'],
     'data': [
         'security/competitor_watch_security.xml',
         'security/ir.model.access.csv',

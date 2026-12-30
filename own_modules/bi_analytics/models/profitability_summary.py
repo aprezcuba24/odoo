@@ -7,6 +7,13 @@ from dateutil.relativedelta import relativedelta
 from odoo import _, api, fields, models
 from odoo.fields import Command
 
+from odoo.addons.order_bridge.utils.margin import (
+    MARGIN_HELP,
+    MARKUP_HELP,
+    gross_margin_percent,
+    markup_percent,
+)
+
 
 class BiProfitabilitySummary(models.TransientModel):
     _name = 'bi.profitability.summary'
@@ -48,6 +55,18 @@ class BiProfitabilitySummary(models.TransientModel):
         string='% ganancia',
         readonly=True,
         digits=(16, 2),
+    )
+    margin_pct = fields.Float(
+        string='Margen bruto (%)',
+        readonly=True,
+        digits=(16, 2),
+        help=MARGIN_HELP,
+    )
+    markup_pct = fields.Float(
+        string='Recargo sobre el costo (%)',
+        readonly=True,
+        digits=(16, 2),
+        help=MARKUP_HELP,
     )
     profit_amount = fields.Monetary(string='Ganancia', readonly=True)
     display_name = fields.Char(
@@ -120,6 +139,8 @@ class BiProfitabilitySummary(models.TransientModel):
                 summary.cost_per_sale_pct = 0.0
                 summary.total_cost_index_pct = 0.0
                 summary.profit_pct = 0.0
+                summary.margin_pct = 0.0
+                summary.markup_pct = 0.0
                 summary.profit_amount = 0.0
                 continue
 
@@ -150,6 +171,13 @@ class BiProfitabilitySummary(models.TransientModel):
             summary.other_cost_amount = other_cost_amount
             summary.total_cost_amount = total_cost_amount
             summary.profit_amount = sale_amount - total_cost_amount
+            gross_profit_amount = sale_amount - product_cost_amount
+            summary.margin_pct = gross_margin_percent(
+                gross_profit_amount, sale_amount, scale=100.0,
+            )
+            summary.markup_pct = markup_percent(
+                gross_profit_amount, product_cost_amount, scale=100.0,
+            )
             if sale_amount:
                 summary.cost_per_sale_pct = product_cost_amount / sale_amount * 100.0
                 summary.total_cost_index_pct = total_cost_amount / sale_amount * 100.0
@@ -176,3 +204,25 @@ class BiProfitabilitySummaryLine(models.TransientModel):
     sale_amount = fields.Monetary(string='Importe de venta', readonly=True)
     product_cost_amount = fields.Monetary(string='Costo de venta', readonly=True)
     gross_profit_amount = fields.Monetary(string='Ganancia', readonly=True)
+    margin_pct = fields.Float(
+        string='Margen bruto (%)',
+        compute='_compute_margin_metrics',
+        digits=(16, 2),
+        help=MARGIN_HELP,
+    )
+    markup_pct = fields.Float(
+        string='Recargo sobre el costo (%)',
+        compute='_compute_margin_metrics',
+        digits=(16, 2),
+        help=MARKUP_HELP,
+    )
+
+    @api.depends('gross_profit_amount', 'sale_amount', 'product_cost_amount')
+    def _compute_margin_metrics(self):
+        for line in self:
+            line.margin_pct = gross_margin_percent(
+                line.gross_profit_amount, line.sale_amount, scale=100.0,
+            )
+            line.markup_pct = markup_percent(
+                line.gross_profit_amount, line.product_cost_amount, scale=100.0,
+            )

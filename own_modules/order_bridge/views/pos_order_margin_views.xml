@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_pos_order_form_markup" model="ir.ui.view">
+        <field name="name">pos.order.form.markup</field>
+        <field name="model">pos.order</field>
+        <field name="inherit_id" ref="point_of_sale.view_pos_pos_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='lines']//list//field[@name='margin_percent']" position="attributes">
+                <attribute name="string">Margen bruto (%)</attribute>
+            </xpath>
+            <xpath expr="//field[@name='lines']//list//field[@name='margin_percent']" position="after">
+                <field name="markup_percent_defined" column_invisible="1"/>
+                <field name="markup_percent"
+                    string="Recargo sobre el costo (%)"
+                    invisible="not is_total_cost_computed or not markup_percent_defined"
+                    optional="hide" widget="percentage"/>
+            </xpath>
+            <xpath expr="//label[@for='margin']/following-sibling::div[1]" position="replace">
+                <div class="text-nowrap">
+                    <field name="margin" class="oe_inline" invisible="not is_total_cost_computed"/>
+                    <field name="markup_percent_defined" invisible="1"/>
+                    <span class="oe_inline" invisible="not is_total_cost_computed">
+                        Margen bruto
+                        (<field name="margin_percent" nolabel="1" class="oe_inline" widget="percentage"/>)
+                    </span>
+                    <span class="oe_inline" invisible="not is_total_cost_computed or not markup_percent_defined">
+                        Recargo sobre el costo
+                        (<field name="markup_percent" nolabel="1" class="oe_inline" widget="percentage"/>)
+                    </span>
+                    <span class="float-end" invisible="is_total_cost_computed">To be determined</span>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_pos_order_pivot_markup" model="ir.ui.view">
+        <field name="name">pos.order.pivot.markup</field>
+        <field name="model">pos.order</field>
+        <field name="inherit_id" ref="point_of_sale.view_pos_order_pivot"/>
+        <field name="arch" type="xml">
+            <pivot position="inside">
+                <field name="markup_percent" invisible="1"/>
+            </pivot>
+        </field>
+    </record>
+</odoo>
