@@ -1,4 +1,4 @@
-# Guía: Cambiar textos en el módulo `bi_analytics` (Inteligencia de Negocio)
+# Guía: Cambiar textos en el módulo `bi_analytics` (Inteligencia de Negocio).
 
 > Ubicación del módulo: `own_modules/bi_analytics/`
 
