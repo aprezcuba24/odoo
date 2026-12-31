@@ -12,6 +12,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 # Nota: Para entornos PaaS/serverless, usa GUNICORN_WORKER_CLASS para websockets
 # y logs a stdout/stderr para visibilidad
 ENV GUNICORN_BIND=0.0.0.0:8069 \
+    ODOO_SESSION_STORE=db \
     GUNICORN_WORKERS=2 \
     GUNICORN_WORKER_CLASS=gunicorn_gevent_handler.GeventWorkerWithSocket \
     GUNICORN_WORKER_CONNECTIONS=1000 \
@@ -112,8 +113,7 @@ RUN pip install --upgrade pip setuptools wheel && \
 COPY --chown=odoo:odoo . /app/
 
 # Asegurar que los scripts ejecutables tengan permisos correctos
-RUN chmod +x /app/odoo-bin && \
-    if [ -f /app/docker-entrypoint.sh ]; then chmod +x /app/docker-entrypoint.sh; fi
+RUN chmod +x /app/odoo-bin /app/docker-entrypoint.sh /app/docker-predeploy.sh /app/docker-db-prepare.sh
 
 # Cambiar al usuario no-root (seguridad)
 USER odoo
@@ -121,16 +121,12 @@ USER odoo
 # Exponer el puerto por defecto de Odoo
 EXPOSE 8069
 
-# Healthcheck para verificar que el servicio está funcionando
-# Verifica que el endpoint de salud responda correctamente
-# start-period largo: odoo-bin -u base puede tardar >5 min sin servir HTTP (health fallaría antes)
-HEALTHCHECK --interval=30s --timeout=10s --start-period=3600s --retries=5 \
-    CMD python3 -c "import urllib.request; urllib.request.urlopen('http://localhost:8069/web/health', timeout=5).read()" || exit 1
+# Healthcheck: Gunicorn arranca sin esperar el -u (ese paso va en pre-deploy).
+# Railway usa su propio healthcheck HTTP; este HEALTHCHECK cubre docker run local.
+HEALTHCHECK --interval=30s --timeout=10s --start-period=120s --retries=5 \
+    CMD python3 -c "import os, urllib.request; port = os.environ.get('PORT', '8069'); urllib.request.urlopen(f'http://localhost:{port}/web/health', timeout=5).read()" || exit 1
 
-# Script de entrada que inicializa/actualiza la base de datos antes de iniciar Gunicorn
-# El script verifica si la base de datos existe:
-# - Si no existe o no está inicializada: la crea e inicializa desde cero (odoo-bin db init)
-# - Si existe: actualiza todos los módulos (odoo-bin module upgrade base)
-# Luego inicia Gunicorn para servir la aplicación
+# Arranque: si ODOO_UPGRADE_ON_START=false, solo lanza Gunicorn (upgrade en pre-deploy).
+# Si no, inicializa/actualiza la BD y luego sirve HTTP (docker run local).
 ENTRYPOINT ["/app/docker-entrypoint.sh"]
 

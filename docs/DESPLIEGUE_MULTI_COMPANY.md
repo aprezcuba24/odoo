@@ -62,7 +62,7 @@ ODOO_LIST_DB=false
 `DB_USERNAME` y `GUNICORN_WORKERS` no hace falta definirlos: el entrypoint usa `admin` y la imagen Docker ya arranca con 2 workers.
 
 - Un solo `DATABASE_URL` → una sola BD (como ahora).
-- `docker-entrypoint.sh` hace `db init` / `-u base` solo sobre **esa** BD.
+- `docker-predeploy.sh` (o el entrypoint si `ODOO_UPGRADE_ON_START` no es `false`) hace `db init` / `-u base` solo sobre **esa** BD.
 - Los cambios en `order_bridge` / `bi_analytics` son compatibles con la APK legacy: **no** exigen `company_slug` mientras `ODOO_MULTI_COMPANY_S3` no esté definido (fallback a `base.main_company` aunque haya más de una compañía activa).
 
 ### Checklist rápido — producción intacta

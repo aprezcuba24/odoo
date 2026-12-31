@@ -19,7 +19,7 @@ En este repo, `order_bridge.hooks.provision_media_fs_storage` (alias `provision_
 Se ejecuta en:
 
 - `post_init_hook` de `order_bridge`
-- `docker-entrypoint.sh` → `prepare_database` (cada deploy)
+- `docker-predeploy.sh` / `docker-db-prepare.sh` → `prepare_database` (cada deploy)
 
 ## Verificación
 

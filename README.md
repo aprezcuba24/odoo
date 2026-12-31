@@ -27,7 +27,7 @@ Odoo only sees modules that sit on the **addons path**. For this project that me
    ODOO_ADDONS_PATH=/app/odoo/addons,/app/addons,/app/own_modules,/app/oca
    ```
 
-   In the production Docker image, [`docker-entrypoint.sh`](docker-entrypoint.sh) sets this by default if `ODOO_ADDONS_PATH` is unset, so `own_modules` and `oca` are included without extra configuration.
+   In the production Docker image, [`docker-db-prepare.sh`](docker-db-prepare.sh) (sourced by the entrypoint and the pre-deploy script) sets this by default if `ODOO_ADDONS_PATH` is unset, so `own_modules` and `oca` are included without extra configuration.
 
 2. **CLI (local runs without env)**
 
@@ -57,8 +57,8 @@ Production runs on [Railway](https://railway.com/) as a **Docker** web service w
 
 - **Private networking**: App and Postgres in the same project communicate over Railway’s internal network; use the injected `DATABASE_URL`.
 - **WebSockets**: Supported out of the box (HTTP, TCP, WebSockets). The custom Gunicorn gevent worker in this repo handles Odoo’s `/websocket` endpoint.
-- **Ephemeral filesystem**: Container disk is not durable across deploys. Use database attachment storage (default in [`docker-entrypoint.sh`](docker-entrypoint.sh)) or S3 via `fs_attachment` (see `.env.example`).
-- **Deploy upgrades**: Each deploy runs `odoo-bin -u base` before Gunicorn starts (2–5 minutes). The Dockerfile healthcheck uses a long `start-period` for this.
+- **Ephemeral filesystem**: Container disk is not durable across deploys. Use database attachment storage (default in [`docker-db-prepare.sh`](docker-db-prepare.sh)) or S3 via `fs_attachment` (see `.env.example`). HTTP sessions persist in PostgreSQL when `ODOO_SESSION_STORE=db`.
+- **Deploy upgrades**: On Railway, set Pre-deploy Command `/app/docker-predeploy.sh` and `ODOO_UPGRADE_ON_START=false` so `odoo-bin -u base,order_bridge` runs **before** the new container takes traffic. A local `docker run` without that variable still upgrades on start. Details: [`docs/RAILWAY.md`](docs/RAILWAY.md).
 - **Logs**: stdout/stderr appear in the Railway service **Logs** tab.
 - **Multi-company** (1 BD, many `res.company`): a **separate** Railway project — see [`docs/RAILWAY_MULTI_COMPANY_CHECKLIST.md`](docs/RAILWAY_MULTI_COMPANY_CHECKLIST.md). Do **not** enable on single-tenant production.
 
