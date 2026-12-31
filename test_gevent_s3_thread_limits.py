@@ -78,6 +78,19 @@ class TestConfigureGeventNativeThreadLimits(unittest.TestCase):
             Hub.threadpool_size = previous_pool
 
 
+class TestGunicornBind(unittest.TestCase):
+    def test_prefers_railway_port(self):
+        env = {'PORT': '8080', 'GUNICORN_BIND': '0.0.0.0:8069'}
+        with patch.dict(os.environ, env, clear=False):
+            self.assertEqual(gunicorn_conf._gunicorn_bind(), '0.0.0.0:8080')
+
+    def test_falls_back_to_gunicorn_bind(self):
+        env = {'GUNICORN_BIND': '0.0.0.0:8069'}
+        with patch.dict(os.environ, env, clear=False):
+            os.environ.pop('PORT', None)
+            self.assertEqual(gunicorn_conf._gunicorn_bind(), '0.0.0.0:8069')
+
+
 class TestForceAiohttpAsyncResolver(unittest.TestCase):
     def test_default_resolver_is_async(self):
         import aiohttp.resolver as aiohttp_resolver

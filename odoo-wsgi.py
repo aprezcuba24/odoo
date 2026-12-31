@@ -65,9 +65,18 @@ admin_passwd = os.getenv('DB_PASSWORD_ADMIN')
 if admin_passwd:
     conf['admin_passwd'] = admin_passwd
 
+
+def _listen_port():
+    """Railway injects PORT; otherwise keep the historical 8069 bind."""
+    port = (os.getenv('PORT') or '').strip()
+    if port:
+        return int(port)
+    return int(os.getenv('GUNICORN_BIND', '0.0.0.0:8069').rsplit(':', 1)[-1])
+
+
 # Configurar gevent_port al mismo puerto que http_port para websockets
 # Esto es necesario porque Odoo verifica que los websockets vengan del puerto gevent_port
-http_port = int(os.getenv('GUNICORN_BIND', '0.0.0.0:8069').split(':')[-1])
+http_port = _listen_port()
 conf['gevent_port'] = http_port
 conf['http_port'] = http_port
 
@@ -84,6 +93,7 @@ if addons_path_env:
 import logging
 
 from odoo.http import root
+from odoo_pg_session_store import session_store_from_env
 
 _logger = logging.getLogger(__name__)
 
@@ -91,6 +101,11 @@ _logger = logging.getLogger(__name__)
 # so nodb routes (/web/health) work.
 # See setup/odoo-wsgi.example.py — this is not automatic under Gunicorn.
 root.initialize()
+
+_db_session_store = session_store_from_env()
+if _db_session_store is not None:
+    # Shadow the cached_property so workers share sessions across deploys.
+    root.session_store = _db_session_store
 
 # gevent kills long-lived /websocket greenlets with GreenletExit; close the
 # socket cleanly instead of leaving the connection half-open for Sentry.

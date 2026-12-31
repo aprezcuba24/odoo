@@ -5,8 +5,17 @@
 import multiprocessing
 import os
 
+
+def _gunicorn_bind():
+    """Prefer Railway PORT so healthchecks reach the worker."""
+    port = (os.getenv('PORT') or '').strip()
+    if port:
+        return f'0.0.0.0:{port}'
+    return os.getenv('GUNICORN_BIND', '0.0.0.0:8069')
+
+
 # Server socket
-bind = os.getenv('GUNICORN_BIND', '0.0.0.0:8069')
+bind = _gunicorn_bind()
 backlog = 2048
 
 # Worker processes

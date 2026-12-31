@@ -65,7 +65,9 @@ Required:
 - `DB_WITH_DEMO`: `true`/`false` — install demo data
 
 Optional (deploy / Gunicorn):
-- `SKIP_DB_UPGRADE`: Set `true` to skip `odoo-bin -u base` on startup (emergency; run upgrade manually with enough RAM)
+- `SKIP_DB_UPGRADE`: Set `true` to skip `odoo-bin -u base` (emergency; run upgrade manually with enough RAM)
+- `ODOO_UPGRADE_ON_START`: Set `false` on Railway so Gunicorn starts immediately; the upgrade runs in the pre-deploy command
+- `ODOO_SESSION_STORE`: `db` persists HTTP sessions in PostgreSQL (Docker image default)
 - `GUNICORN_WORKERS`: Number of workers (default: **2** in Docker; use `1` on very small instances)
 - `GUNICORN_TIMEOUT`: Request timeout in seconds (default: 600)
 - `GUNICORN_KEEPALIVE`: Keep-alive timeout (default: 75)
@@ -75,8 +77,11 @@ Optional (deploy / Gunicorn):
 | File | Purpose |
 |------|---------|
 | `Dockerfile` | Production Docker image. Builds Python 3.12 slim image with wkhtmltopdf, installs dependencies, creates `odoo` user. Used by Railway to build the container. |
-| `docker-entrypoint.sh` | Entry point script. Checks if database is initialized (queries `ir_module_module`), runs `odoo-bin db init` on first run or `odoo-bin -u base` on subsequent deploys, then `exec`s Gunicorn. |
-| `odoo-wsgi.py` | WSGI application. Parses `DATABASE_URL` into Odoo config, sets `gevent_port = http_port` (required for WebSocket auth), wraps `odoo.http.root` with `WebSocketMiddleware`. |
+| `docker-predeploy.sh` | Railway pre-deploy command. Initializes or upgrades the database after the image build and before the new container takes traffic. |
+| `docker-db-prepare.sh` | Shared init/upgrade/prepare logic sourced by pre-deploy and by the entrypoint. |
+| `docker-entrypoint.sh` | Container start. If `ODOO_UPGRADE_ON_START=false`, only launches Gunicorn. Otherwise runs the same DB prepare as pre-deploy, then `exec`s Gunicorn. |
+| `odoo-wsgi.py` | WSGI application. Parses `DATABASE_URL` into Odoo config, sets `gevent_port = http_port` (required for WebSocket auth), optionally stores sessions in PostgreSQL, wraps `odoo.http.root` with `WebSocketMiddleware`. |
+| `odoo_pg_session_store.py` | PostgreSQL session store used when `ODOO_SESSION_STORE=db`. |
 | `gunicorn.conf.py` | Gunicorn configuration. All settings read from env vars. Uses `GeventWorkerWithSocket` worker class by default. Sets `preload_app=False` (required with gevent + WebSockets). Uses `/tmp` for pidfile and worker temp for PaaS compatibility. |
 | `gunicorn_gevent_handler.py` | Custom gevent Gunicorn worker (`GeventWorkerWithSocket`) and handler (`GeventWSGIHandler`). Injects the raw TCP socket into `environ['socket']` so Odoo can take over the connection for WebSocket upgrades. Suppresses expected `EBADF` errors after upgrade. |
 | `.env.example` | Environment variable templates (including values useful for local dev and Railway). |
@@ -97,9 +102,10 @@ The custom handler in `gunicorn_gevent_handler.py` exists specifically to solve 
 ## Notes
 
 - **Filestore / disks**: By default the service filesystem is ephemeral. Use database attachment storage (default), [Railway volumes](https://docs.railway.com/guides/volumes) if needed, or external S3-compatible storage for a durable filestore.
-- **Deploys**: Railway redeploys on git push; configure health checks so the new instance is healthy before traffic switches.
-- **Database upgrades**: Every deploy runs `odoo-bin -u base` to update the database schema. This takes 2-3 minutes on subsequent deploys.
-- **Health checks**: The Dockerfile includes a healthcheck on `/web/health`. Railway uses this during deploys when configured.
+- **Deploys**: Railway redeploys on git push. Set Pre-deploy Command `/app/docker-predeploy.sh`, healthcheck `/web/health`, and `ODOO_UPGRADE_ON_START=false` so the live container keeps serving while modules upgrade.
+- **Database upgrades**: Pre-deploy runs `odoo-bin -u base,order_bridge`. This takes 2-3 minutes. A local `docker run` without `ODOO_UPGRADE_ON_START=false` still upgrades on container start.
+- **Health checks**: Railway must use HTTP healthcheck `/web/health`. The Dockerfile `HEALTHCHECK` is for local Docker only and no longer waits for the module upgrade.
+- **Sessions**: `ODOO_SESSION_STORE=db` keeps users logged in across deploys. Do not use a Railway volume for sessions.
 - **Logs**: All logs go to stdout/stderr and appear in the Railway dashboard. No file-based logging in production.
 - **Multi-company** (separate Railway project): one PostgreSQL DB, many `res.company`; self-service via `company_onboarding`; API uses `company_slug` / `X-Company-Slug`. See `docs/RAILWAY_MULTI_COMPANY_CHECKLIST.md`. Do not enable on single-tenant production.
 - **Images in S3 (`fs_attachment`)**: All user-facing images (products, variants, logos, banners, profiles, and any new model with media) **must be stored in S3** via `fs.storage` (`s3_order_bridge_banners`, managed by `own_modules/order_bridge/hooks.py`). When adding or modifying image fields:
